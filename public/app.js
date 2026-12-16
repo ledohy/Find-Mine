@@ -528,6 +528,60 @@ async function viewOfficeRegister() {
 }
 page(/^\/office\/register$/, viewOfficeRegister);
 
+// ---------- 관리 (관리자) ----------
+function adminMenu(cur) {
+  return h('div', { class: 'tabs' }, [['#/admin', '학부사무실'], ['#/admin/users', '사용자·담당자']]
+    .map(([href, t]) => h('a', { href, class: href === cur ? 'active' : null }, t)));
+}
+
+async function viewAdminOffices() {
+  const { offices } = await api('GET', '/api/offices?all=1');
+  const latIn = h('input', { name: 'lat', required: true, readonly: true, placeholder: '지도를 클릭하세요' });
+  const lngIn = h('input', { name: 'lng', required: true, readonly: true });
+  const form = onSubmit(h('form', { class: 'stack' },
+    field('사무실 이름', h('input', { name: 'name', required: true, maxlength: 50, placeholder: '예: 공과대학 학부사무실' })),
+    field('건물', h('input', { name: 'building', required: true, maxlength: 50 })),
+    field('호실', h('input', { name: 'room', maxlength: 30 })),
+    field('전화번호', h('input', { name: 'phone', maxlength: 30 })),
+    field('운영 시간', h('input', { name: 'hours', maxlength: 50, value: '평일 09:00~18:00' })),
+    h('div', { class: 'actions' }, field('위도', latIn), field('경도', lngIn)),
+    h('button', { type: 'submit' }, '사무실 등록')), async (data) => {
+    await api('POST', '/api/offices', data); flash('사무실을 등록했습니다.'); route();
+  });
+  // 지도를 클릭해 좌표를 고른다.
+  const pick = h('div', { class: 'map small' });
+  setTimeout(() => {
+    if (!window.L) return;
+    const map = L.map(pick).setView(CAMPUS_CENTER, 16);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+    let marker = null;
+    for (const o of offices) L.circleMarker([o.lat, o.lng], { radius: 6 }).addTo(map).bindTooltip(o.name);
+    map.on('click', (e) => {
+      latIn.value = e.latlng.lat.toFixed(6); lngIn.value = e.latlng.lng.toFixed(6);
+      if (marker) marker.setLatLng(e.latlng); else marker = L.marker(e.latlng).addTo(map);
+    });
+  }, 0);
+  const rows = offices.map((o) => h('tr', {},
+    h('td', {}, o.name, h('div', { class: 'muted' }, `${o.building} ${o.room}`)),
+    h('td', {}, o.phone || '-', h('div', { class: 'muted' }, o.hours)),
+    h('td', {}, String(o.stored_count)),
+    h('td', {}, o.is_active ? '운영 중' : h('span', { class: 'badge i-DEPOSIT_CANCELED' }, '운영 중지')),
+    h('td', {}, h('div', { class: 'actions' },
+      action('수정', async () => {
+        const phone = window.prompt('전화번호', o.phone); if (phone === null) return;
+        const hours = window.prompt('운영 시간', o.hours); if (hours === null) return;
+        await api('PATCH', `/api/offices/${o.id}`, { phone, hours }); flash('수정했습니다.'); route();
+      }, 'secondary'),
+      o.is_active
+        ? action('운영 중지', async () => { await api('POST', `/api/offices/${o.id}/deactivate`, {}); flash('운영을 중지했습니다.'); route(); }, 'danger')
+        : action('운영 재개', async () => { await api('POST', `/api/offices/${o.id}/activate`, {}); flash('운영을 재개했습니다.'); route(); }, 'secondary')))));
+  return h('div', {}, h('h1', {}, '관리'), adminMenu('#/admin'),
+    table(['사무실', '연락처', '보관 중', '상태', ''], rows, '등록된 사무실이 없습니다.'),
+    h('h2', {}, '새 사무실 등록'),
+    h('div', { class: 'grid' }, h('div', { class: 'card' }, form), pick));
+}
+page(/^\/admin$/, viewAdminOffices);
+
 // ---------- 라우터 ----------
 const routes = [];
 const page = (pattern, view) => routes.push([pattern, view]);

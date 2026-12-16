@@ -60,3 +60,4 @@ form.search input { flex:1; min-width:200px; }
 .compare { display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:13px; min-width:280px; }
 .compare div { background:#f6f7f9; border-radius:6px; padding:6px 8px; }
 .compare b { display:block; color:var(--muted); font-weight:600; font-size:12px; }
+.map.small { height:420px; }
