@@ -49,7 +49,20 @@ function createOfficeService(db) {
     }
   }
 
-  return { get, list, create, validate };
+  function update(id, body) {
+    const cur = get(id);
+    const v = validate({ ...cur, ...body });
+    try {
+      db.prepare('UPDATE offices SET name=?, building=?, room=?, lat=?, lng=?, phone=?, hours=? WHERE id=?')
+        .run(v.name, v.building, v.room, v.lat, v.lng, v.phone, v.hours, id);
+    } catch (e) {
+      if (isUniqueViolation(e)) throw duplicate('같은 이름의 사무실이 있습니다.');
+      throw e;
+    }
+    return get(id);
+  }
+
+  return { get, list, create, update, validate };
 }
 
 module.exports = { createOfficeService };

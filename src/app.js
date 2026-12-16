@@ -52,6 +52,7 @@ function createApp({ db, jwtSecret, jwtExpiresIn } = {}) {
   app.get('/api/offices', login, (_req, res) => res.json({ offices: offices.list() }));
   app.get('/api/offices/:id', login, (req, res) => res.json({ office: offices.get(id(req)) }));
   app.post('/api/offices', role('ADMIN'), (req, res) => res.status(201).json({ office: offices.create(body(req)) }));
+  app.patch('/api/offices/:id', role('ADMIN'), (req, res) => res.json({ office: offices.update(id(req), body(req)) }));
 
   app.use('/api', (_req, _res, next) => next(new AppError(404, 'NOT_FOUND', '없는 API입니다.')));
 
