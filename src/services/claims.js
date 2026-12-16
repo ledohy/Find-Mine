@@ -1,0 +1,70 @@
+const { transaction, isUniqueViolation } = require('../db');
+const { forbidden, notFound, invalidState, duplicate } = require('../errors');
+const { check, str, len } = require('../validate');
+const { CLAIM_TRANSITIONS, MIN_PROOF_LENGTH } = require('../rules');
+
+/**
+ * 소유 신청 업무 규칙.
+ *   REQUESTED --승인(담당자)--> APPROVED --수령 확인(담당자)--> COMPLETED
+ *   REQUESTED --거절(담당자, 사유 필수)--> REJECTED
+ *   REQUESTED --취소(본인)--> CANCELED,  APPROVED --회수(담당자)--> CANCELED
+ * 검사 순서: 인증(401) → 역할(403) → 대상 존재(404) → 소유권·사무실(403) → 입력(400) → 상태·중복(409) → 저장
+ */
+function createClaimService(db, { history }) {
+  const claimRow = (id) => db.prepare('SELECT * FROM claims WHERE id = ?').get(id);
+  const itemRow = (id) => db.prepare('SELECT * FROM items WHERE id = ?').get(id);
+
+  function load(id) {
+    const c = claimRow(id);
+    if (!c) throw notFound('신청');
+    return c;
+  }
+
+  function detail(id) {
+    return db
+      .prepare(
+        `SELECT c.*, i.title AS item_title, i.status AS item_status, i.category AS item_category, i.office_id,
+                o.name AS office_name, u.name AS user_name, u.student_no AS user_student_no
+         FROM claims c JOIN items i ON i.id = c.item_id JOIN offices o ON o.id = i.office_id
+         JOIN users u ON u.id = c.user_id WHERE c.id = ?`
+      )
+      .get(id);
+  }
+
+  function validateBody(b) {
+    check([
+      ['proof_text', len(b.proof_text, MIN_PROOF_LENGTH, 500), `본인만 아는 특징을 ${MIN_PROOF_LENGTH}~500자로 적어 주세요.`],
+      ['contact', len(b.contact, 1, 100), '연락처를 입력하세요.'],
+    ]);
+  }
+
+  // ---- 신청 (학생) ----
+  function create(user, itemId, body = {}) {
+    return transaction(db, () => {
+      const item = itemRow(itemId);
+      if (!item || item.status !== 'STORED') throw notFound('보관 중인 물품');
+      if (item.finder_id === user.id) throw forbidden('본인이 맡긴 물품에는 신청할 수 없습니다.');
+      validateBody(body);
+      const mine = db
+        .prepare(`SELECT 1 FROM claims WHERE item_id = ? AND user_id = ? AND status IN ('REQUESTED','APPROVED')`)
+        .get(itemId, user.id);
+      if (mine) throw duplicate('이 물품에 진행 중인 신청이 이미 있습니다.');
+      let info;
+      try {
+        info = db
+          .prepare('INSERT INTO claims (item_id, user_id, proof_text, contact) VALUES (?, ?, ?, ?)')
+          .run(itemId, user.id, str(body.proof_text), str(body.contact));
+      } catch (e) {
+        if (isUniqueViolation(e)) throw duplicate('이 물품에 진행 중인 신청이 이미 있습니다.');
+        throw e;
+      }
+      const id = Number(info.lastInsertRowid);
+      history.add('CLAIM', id, { action: 'APPLY', to: 'REQUESTED', actorId: user.id });
+      return detail(id);
+    });
+  }
+
+  return { load, detail, create };
+}
+
+module.exports = { createClaimService };
