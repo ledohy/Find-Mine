@@ -9,9 +9,17 @@ function createApp({ db, jwtSecret, jwtExpiresIn } = {}) {
   app.disable('x-powered-by');
   app.use(express.json({ limit: '20kb' }));
 
+  // 인증: Authorization: Bearer <JWT> 검증 후 sub로 DB에서 사용자를 다시 읽는다.
+  app.use((req, _res, next) => {
+    const m = /^Bearer (.+)$/.exec(req.headers.authorization || '');
+    req.user = m ? auth.userFromToken(m[1]) : null;
+    next();
+  });
+
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
 
   // ---- 인증 ----
+  app.get('/api/auth/me', (req, res) => res.json({ user: req.user }));
   app.post('/api/auth/login', (req, res) => res.json(auth.login(req.body || {})));
   app.post('/api/auth/signup', (req, res) => res.status(201).json({ user: auth.signup(req.body || {}) }));
 

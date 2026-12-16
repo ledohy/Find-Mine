@@ -38,7 +38,18 @@ function createAuthService(db, { jwtSecret, expiresIn = '8h' } = {}) {
     return { token, user: publicUser(user) };
   }
 
-  return { signup, login };
+  // 토큰의 sub로 DB에서 사용자를 다시 읽는다. 위조·만료·삭제된 사용자는 null.
+  function userFromToken(token) {
+    if (!token) return null;
+    try {
+      const { sub } = jwt.verify(token, jwtSecret, { algorithms: ['HS256'] });
+      return publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(Number(sub))) || null;
+    } catch {
+      return null;
+    }
+  }
+
+  return { signup, login, userFromToken };
 }
 
 module.exports = { createAuthService, publicUser };
