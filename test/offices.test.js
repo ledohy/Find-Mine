@@ -80,3 +80,19 @@ test('사무실 목록에 보관 중 물품 수와 분류별 개수가 함께 �
   assert.equal(office.stored_count, 3);
   assert.deepEqual(office.categories, { 우산: 2, 가방: 1 });
 });
+
+test('관리자 통계: 상태별 개수와 사무실별 보관 현황, 학생은 403', async () => {
+  const t = setup();
+  const o = t.office();
+  const st = await t.staff(o);
+  await t.storedItem(st, o);
+  await t.storedItem(st, o);
+  const s = await t.student();
+  await s.post('/api/items/deposits').send(t.itemBody(o)).expect(201);
+  await s.get('/api/admin/stats').expect(403);
+  const a = await t.admin();
+  const res = await a.get('/api/admin/stats').expect(200);
+  assert.deepEqual(res.body.items, { STORED: 2, DEPOSIT_REQUESTED: 1 });
+  assert.equal(res.body.offices[0].stored, 2);
+  assert.equal(res.body.offices[0].waiting, 1);
+});

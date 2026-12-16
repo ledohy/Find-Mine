@@ -5,6 +5,7 @@ const { todayKST, CATEGORIES } = require('./rules');
 const { createAuthService } = require('./services/auth');
 const { createOfficeService } = require('./services/offices');
 const { createLoginLimiter } = require('./limiter');
+const { createStatsService } = require('./services/stats');
 const { createHistoryService } = require('./services/history');
 const { createItemService } = require('./services/items');
 const { createClaimService } = require('./services/claims');
@@ -15,6 +16,7 @@ function createApp({ db, jwtSecret, jwtExpiresIn, today = todayKST, log = false 
   const auth = createAuthService(db, { jwtSecret, expiresIn: jwtExpiresIn });
   const offices = createOfficeService(db);
   const limiter = createLoginLimiter();
+  const stats = createStatsService(db, { today });
   const history = createHistoryService(db);
   const items = createItemService(db, { today, history });
   const claims = createClaimService(db, { history });
@@ -169,6 +171,9 @@ function createApp({ db, jwtSecret, jwtExpiresIn, today = todayKST, log = false 
   app.post('/api/reports/:id/close', role('USER'), (req, res) => res.json({ report: reports.close(req.user, id(req)) }));
 
   app.get('/api/reports/:id/matches', login, (req, res) => res.json({ items: reports.matches(req.user, id(req)) }));
+
+  // ---- 통계(관리자) ----
+  app.get('/api/admin/stats', role('ADMIN'), (_req, res) => res.json(stats.summary()));
 
   app.use('/api', (_req, _res, next) => next(new AppError(404, 'NOT_FOUND', '없는 API입니다.')));
 
