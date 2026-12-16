@@ -100,3 +100,4 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .kpop ul { margin:6px 0; padding-left:18px; }
 .kpop-close { position:absolute; top:4px; right:6px; background:none; border:0; color:#888; font-size:18px; cursor:pointer; padding:0 4px; }
 .ktag { background:#fff; border:1px solid var(--line); border-radius:6px; padding:3px 8px; font-size:13px; font-weight:600; box-shadow:0 1px 3px rgba(0,0,0,.2); white-space:nowrap; }
+.kdot { width:12px; height:12px; border-radius:50%; background:#3388ff; border:2px solid #fff; box-shadow:0 0 2px rgba(0,0,0,.5); }

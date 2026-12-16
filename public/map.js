@@ -85,8 +85,23 @@ const MapKit = (() => {
       tag.textContent = text;
       new k.CustomOverlay({ map, position: pos, content: tag, yAnchor: 2.6 });
     },
-    dot() {},
-    onPick() {},
+    // 이미 등록된 사무실을 작은 점으로 표시(관리자 좌표 고르기 화면)
+    dot(map, { lat, lng, title }) {
+      const d = document.createElement('div');
+      d.className = 'kdot';
+      d.title = title;
+      new kakao.maps.CustomOverlay({ map, position: new kakao.maps.LatLng(lat, lng), content: d, yAnchor: 0.5 });
+    },
+    // 지도를 누른 곳에 마커를 옮기고 좌표를 알려 준다.
+    onPick(map, cb) {
+      const k = kakao.maps;
+      const marker = new k.Marker();
+      k.event.addListener(map, 'click', (e) => {
+        marker.setPosition(e.latLng);
+        marker.setMap(map);
+        cb(e.latLng.getLat(), e.latLng.getLng());
+      });
+    },
   };
 
   // 카카오맵 SDK를 불러온다. 키가 틀렸거나 도메인이 등록되지 않아 실패하면 OpenStreetMap을 쓴다.
