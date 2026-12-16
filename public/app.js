@@ -420,6 +420,44 @@ async function viewReport(_q, id) {
 }
 page(/^\/reports\/(\d+)$/, viewReport);
 
+// ---------- 사무실 업무 (담당자) ----------
+function officeMenu(cur) {
+  return h('div', { class: 'tabs' }, [['#/office', '물품 접수·보관'], ['#/office/claims', '소유 신청 처리'], ['#/office/register', '직접 등록']]
+    .map(([href, t]) => h('a', { href, class: href === cur ? 'active' : null }, t)));
+}
+
+async function viewOffice(query) {
+  const status = query.get('status') ?? 'DEPOSIT_REQUESTED';
+  const { items } = await api('GET', `/api/office/items${status ? `?status=${status}` : ''}`);
+  const tabs = h('div', { class: 'tabs sub' }, [['DEPOSIT_REQUESTED', '접수 대기'], ['STORED', '보관 중'], ['RESERVED', '반환 예정'], ['', '전체']]
+    .map(([s, t]) => h('a', { href: `#/office?status=${s}`, class: s === status ? 'active' : null }, t)));
+  const rows = items.map((it) => h('tr', {},
+    h('td', {}, h('a', { href: `#/items/${it.id}` }, it.title), h('div', { class: 'muted' }, `${it.category} · ${it.found_at} · ${it.found_place}`)),
+    h('td', {}, it.finder_name ? `${it.finder_name} (${it.finder_student_no})` : '담당자 등록'),
+    h('td', {}, it.secret_note || '-'),
+    h('td', {}, itemBadge(it.status)),
+    h('td', {}, h('div', { class: 'actions' }, officeItemActions(it)))));
+  return h('div', {}, h('h1', {}, '사무실 업무'), officeMenu('#/office'), tabs,
+    table(['물품', '습득자', '비공개 특징', '상태', '처리'], rows, '해당 상태의 물품이 없습니다.'));
+}
+
+function officeItemActions(it) {
+  const post = async (path, body, msg) => { await api('POST', `/api/items/${it.id}/${path}`, body); flash(msg); route(); };
+  if (it.status === 'DEPOSIT_REQUESTED') return [
+    action('접수', async () => {
+      const secret = window.prompt('물건을 받았나요? 주인 확인용 비공개 특징을 적어 두세요(선택)', it.secret_note || '');
+      if (secret === null) return;
+      await post('receive', { secret_note: secret }, '접수했습니다. 목록에 공개됩니다.');
+    }),
+    action('접수 거절', async () => {
+      const reason = window.prompt('거절 사유'); if (reason === null) return;
+      await post('reject-deposit', { reason }, '접수를 거절했습니다.');
+    }, 'danger'),
+  ];
+  return [];
+}
+page(/^\/office$/, viewOffice);
+
 // ---------- 라우터 ----------
 const routes = [];
 const page = (pattern, view) => routes.push([pattern, view]);
