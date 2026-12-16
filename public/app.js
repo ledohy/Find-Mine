@@ -241,7 +241,9 @@ async function viewItems(query) {
     viewTabs(query),
     query.get('view') === 'map'
       ? [officeMap(offices, { category }), h('p', { class: 'muted' }, '숫자는 사무실에 보관 중인 물건 수입니다. 마커를 누르면 분류별 개수를 볼 수 있습니다.')]
-      : items.length ? h('div', { class: 'grid' }, items.map(itemCard)) : h('div', { class: 'card empty' }, '조건에 맞는 습득물이 없습니다.'));
+      : items.length
+        ? [h('p', { class: 'muted' }, `보관 중인 습득물 ${items.length}건`), h('div', { class: 'grid' }, items.map(itemCard))]
+        : h('div', { class: 'card empty' }, '조건에 맞는 습득물이 없습니다.'));
 }
 
 // 목록으로 보기 / 지도로 보기 탭
