@@ -473,6 +473,45 @@ function officeItemActions(it) {
 }
 page(/^\/office$/, viewOffice);
 
+async function viewOfficeClaims(query) {
+  const status = query.get('status') ?? 'REQUESTED';
+  const { claims } = await api('GET', `/api/claims${status ? `?status=${status}` : ''}`);
+  const post = async (c, act, body, msg) => { const r = await api('POST', `/api/claims/${c.id}/${act}`, body); flash(msg(r)); route(); };
+  const tabs = h('div', { class: 'tabs sub' }, [['REQUESTED', '확인 대기'], ['APPROVED', '수령 대기'], ['', '전체']]
+    .map(([s, t]) => h('a', { href: `#/office/claims?status=${s}`, class: s === status ? 'active' : null }, t)));
+  const rows = claims.map((c) => {
+    const btns = [];
+    if (c.status === 'REQUESTED') {
+      btns.push(action('승인', () => post(c, 'approve', {}, (r) =>
+        `#${c.id} 승인했습니다.` + (r.autoRejected.length ? ` 같은 물품의 다른 신청 ${r.autoRejected.length}건은 자동 거절되었습니다.` : ''))));
+      btns.push(action('거절', async () => {
+        const reason = window.prompt('거절 사유'); if (reason === null) return;
+        await post(c, 'reject', { reason }, () => `#${c.id} 거절했습니다.`);
+      }, 'danger'));
+    }
+    if (c.status === 'APPROVED') {
+      btns.push(action('수령 확인', () => post(c, 'complete', {}, () => `#${c.id} 반환을 완료했습니다.`)));
+      btns.push(action('회수', async () => {
+        const reason = window.prompt('회수 사유 (예: 2주간 찾아가지 않음)'); if (reason === null) return;
+        await post(c, 'revoke', { reason }, () => `#${c.id} 회수했습니다. 물품이 다시 보관 중이 됩니다.`);
+      }, 'danger'));
+    }
+    return h('tr', {},
+      h('td', {}, h('a', { href: `#/claims/${c.id}` }, `#${c.id}`)),
+      h('td', {}, c.item_title, h('div', {}, itemBadge(c.item_status))),
+      h('td', {}, `${c.user_name}`, h('div', { class: 'muted' }, `${c.user_student_no} · ${c.contact}`)),
+      h('td', {}, h('div', { class: 'compare' },
+        h('div', {}, h('b', {}, '신청자 설명'), c.proof_text),
+        h('div', {}, h('b', {}, '비공개 특징'), c.item_secret_note || '-'))),
+      h('td', {}, claimBadge(c.status)),
+      h('td', {}, h('div', { class: 'actions' }, btns)));
+  });
+  return h('div', {}, h('h1', {}, '사무실 업무'), officeMenu('#/office/claims'),
+    h('p', { class: 'muted' }, '신청자 설명과 비공개 특징을 비교해 승인하세요. 승인하면 같은 물품의 다른 대기 신청은 자동 거절됩니다.'),
+    tabs, table(['번호', '물품', '신청자', '특징 비교', '상태', '처리'], rows, '해당 상태의 신청이 없습니다.'));
+}
+page(/^\/office\/claims$/, viewOfficeClaims);
+
 // ---------- 라우터 ----------
 const routes = [];
 const page = (pattern, view) => routes.push([pattern, view]);
