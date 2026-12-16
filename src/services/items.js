@@ -161,7 +161,10 @@ function createItemService(db, { today, history }) {
   }
 
   // 공개 목록: 보관 중(STORED)인 물품만. 분류·사무실·검색어로 거른다.
-  function list(user, { category, office_id, q, sort } = {}) {
+  // 한 번에 돌려주는 개수: 기본 60, 최대 200
+  const pageSize = (n) => Math.min(200, Math.max(1, Number.parseInt(n, 10) || 60));
+
+  function list(user, { category, office_id, q, sort, limit, offset } = {}) {
     const cond = [`i.status = 'STORED'`];
     const params = [];
     if (category) { cond.push('i.category = ?'); params.push(String(category)); }
@@ -175,9 +178,10 @@ function createItemService(db, { today, history }) {
       .prepare(
         `SELECT i.*, o.name AS office_name, o.building AS office_building
          FROM items i JOIN offices o ON o.id = i.office_id
-         WHERE ${cond.join(' AND ')} ORDER BY ${sort === 'old' ? 'i.found_at ASC, i.id ASC' : 'i.found_at DESC, i.id DESC'}`
+         WHERE ${cond.join(' AND ')} ORDER BY ${sort === 'old' ? 'i.found_at ASC, i.id ASC' : 'i.found_at DESC, i.id DESC'}
+         LIMIT ? OFFSET ?`
       )
-      .all(...params)
+      .all(...params, pageSize(limit), Math.max(0, Number.parseInt(offset, 10) || 0))
       .map((it) => forViewer(it, user));
   }
 

@@ -100,3 +100,16 @@ test('보관 기한 점검: older_than=N이면 습득 후 N일 이상 지난 물
   assert.equal(res.body.items.length, 1);
   assert.equal(res.body.items[0].found_at, '2026-06-01');
 });
+
+test('목록은 limit·offset으로 나눠 받을 수 있고 limit은 최대 200이다', async () => {
+  const t = setup();
+  const eng = t.office();
+  const staff = await t.staff(eng);
+  for (let i = 1; i <= 5; i += 1) await t.storedItem(staff, eng, { title: `물건 ${i}`, found_at: `2026-12-0${i}` });
+  const user = await t.student();
+  const p1 = (await user.get('/api/items?limit=2').expect(200)).body.items.map((i) => i.title);
+  const p2 = (await user.get('/api/items?limit=2&offset=2').expect(200)).body.items.map((i) => i.title);
+  assert.deepEqual(p1, ['물건 5', '물건 4']);
+  assert.deepEqual(p2, ['물건 3', '물건 2']);
+  assert.equal((await user.get('/api/items?limit=abc').expect(200)).body.items.length, 5);
+});
