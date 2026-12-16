@@ -184,7 +184,19 @@ function createClaimService(db, { history }) {
     });
   }
 
-  return { load, detail, create, listMine, cancel, update, listForStaff, get, approve, reject };
+  // ---- 수령 확인 (담당자): 신청 COMPLETED + 물품 RETURNED ----
+  function complete(user, id) {
+    return transaction(db, () => {
+      const c = load(id);
+      const item = requireManager(user, c);
+      requireState(c, 'COMPLETE');
+      const causeId = history.change('CLAIM', c, 'COMPLETED', user.id, 'COMPLETE');
+      moveItem(item, 'RETURNED', user.id, 'RETURN', { causeId });
+      return detail(id);
+    });
+  }
+
+  return { load, detail, create, listMine, cancel, update, listForStaff, get, approve, reject, complete };
 }
 
 module.exports = { createClaimService };
