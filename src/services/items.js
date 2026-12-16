@@ -197,7 +197,18 @@ function createItemService(db, { today, history }) {
     });
   }
 
-  return { load, deposit, canManage, register, receive, rejectDeposit, cancelDeposit, myDeposits, officeQueue, list, get, update };
+  // 폐기: 보관 기한이 지난 물품을 DISPOSED로. 사유가 없으면 기본 사유를 남긴다.
+  function dispose(user, id, reason) {
+    return transaction(db, () => {
+      const it = load(id);
+      requireManager(user, it);
+      if (it.status !== 'STORED') throw invalidState('보관 중인 물품만 폐기할 수 있습니다.');
+      history.change('ITEM', it, 'DISPOSED', user.id, 'DISPOSE', { reason: str(reason) || '보관 기한 경과' });
+      return row(id);
+    });
+  }
+
+  return { load, deposit, canManage, register, receive, rejectDeposit, cancelDeposit, myDeposits, officeQueue, list, get, update, dispose };
 }
 
 module.exports = { createItemService };
