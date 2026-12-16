@@ -82,3 +82,18 @@ CREATE TABLE IF NOT EXISTS claims (
 CREATE INDEX IF NOT EXISTS idx_claims_item ON claims(item_id, status);
 -- 같은 학생이 같은 물품에 진행 중(REQUESTED·APPROVED)인 신청을 둘 이상 가질 수 없다(최종 방어선).
 CREATE UNIQUE INDEX IF NOT EXISTS uq_claims_active ON claims(item_id, user_id) WHERE status IN ('REQUESTED', 'APPROVED');
+
+-- 분실 신고: 잃어버린 사람이 언제·어디서·무엇을 잃어버렸는지 등록해 둔다.
+CREATE TABLE IF NOT EXISTS lost_reports (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id     INTEGER NOT NULL REFERENCES users(id),
+  title       TEXT    NOT NULL,
+  category    TEXT    NOT NULL,
+  lost_at     TEXT    NOT NULL,
+  lost_place  TEXT    NOT NULL,
+  description TEXT    NOT NULL DEFAULT '',
+  status      TEXT    NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN', 'RESOLVED', 'CLOSED')),
+  created_at  TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  updated_at  TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+CREATE INDEX IF NOT EXISTS idx_reports_user ON lost_reports(user_id, status);
