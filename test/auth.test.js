@@ -54,3 +54,29 @@ test('이메일은 대소문자를 구분하지 않는다', async () => {
   await t.login('donghyun@jbnu.ac.kr', 'password123');
   await signup(t.app, { ...valid, student_no: '202219424', email: 'donghyun@jbnu.ac.kr' }).expect(409);
 });
+
+test('토큰이 없거나 변조·만료·다른 키로 서명되면 사용자로 인정하지 않는다', async () => {
+  const jwt = require('jsonwebtoken');
+  const { TEST_SECRET } = require('./helpers');
+  const t = setup();
+  const s = await t.student();
+  const me = (tok) => request(t.app).get('/api/auth/me').set(tok ? { Authorization: `Bearer ${tok}` } : {});
+  assert.equal((await me(s.token)).body.user.id, s.user.id);
+  assert.equal((await me(null)).body.user, null);
+  assert.equal((await me(s.token.slice(0, -2) + 'xx')).body.user, null);
+  assert.equal((await me(jwt.sign({ sub: String(s.user.id) }, 'another-secret'))).body.user, null);
+  assert.equal((await me(jwt.sign({ sub: String(s.user.id), exp: Math.floor(Date.now() / 1000) - 10 }, TEST_SECRET))).body.user, null);
+});
+
+test('토큰의 사용자가 DB에서 삭제되면 더 이상 인증되지 않는다', async () => {
+  const t = setup();
+  const s = await t.student();
+  t.db.prepare('DELETE FROM users WHERE id = ?').run(s.user.id);
+  assert.equal((await s.get('/api/auth/me')).body.user, null);
+});
+
+test('회원가입 본문에 role을 넣어도 항상 USER로 저장된다', async () => {
+  const t = setup();
+  await signup(t.app, { ...valid, role: 'ADMIN' }).expect(201);
+  assert.equal(t.db.prepare('SELECT role FROM users').get().role, 'USER');
+});
