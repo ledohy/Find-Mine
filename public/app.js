@@ -641,8 +641,18 @@ async function viewAdminOffices() {
   // 지도를 클릭해 좌표를 고른다.
   const pick = MapKit.draw(h('div', { class: 'map small' }), { center: CAMPUS_CENTER }, (m) => {
     for (const o of offices) m.dot({ lat: o.lat, lng: o.lng, title: o.name });
-    m.onPick((lat, lng) => { latIn.value = lat.toFixed(6); lngIn.value = lng.toFixed(6); });
+    m.onPick(async (lat, lng) => {
+      // '위치 고치기'를 누른 사무실이 있으면 그 사무실 좌표를 바로 저장한다.
+      if (relocating) {
+        const o = relocating; relocating = null;
+        try { await api('PATCH', `/api/offices/${o.id}`, { lat, lng }); flash(`${o.name} 위치를 저장했습니다.`); route(); }
+        catch (e) { flash(e.message, true); }
+        return;
+      }
+      latIn.value = lat.toFixed(6); lngIn.value = lng.toFixed(6);
+    });
   });
+  let relocating = null;
   const rows = offices.map((o) => h('tr', {},
     h('td', {}, o.name, h('div', { class: 'muted' }, `${o.building} ${o.room}`)),
     h('td', {}, o.phone || '-', h('div', { class: 'muted' }, o.hours)),
@@ -650,16 +660,23 @@ async function viewAdminOffices() {
     h('td', {}, o.is_active ? '운영 중' : h('span', { class: 'badge i-DEPOSIT_CANCELED' }, '운영 중지')),
     h('td', {}, h('div', { class: 'actions' },
       action('수정', async () => {
+        const room = window.prompt('호실', o.room); if (room === null) return;
         const phone = window.prompt('전화번호', o.phone); if (phone === null) return;
         const hours = window.prompt('운영 시간', o.hours); if (hours === null) return;
-        await api('PATCH', `/api/offices/${o.id}`, { phone, hours }); flash('수정했습니다.'); route();
+        await api('PATCH', `/api/offices/${o.id}`, { room, phone, hours }); flash('수정했습니다.'); route();
+      }, 'secondary'),
+      action('위치 고치기', async () => {
+        relocating = o;
+        flash(`아래 지도에서 ${o.name}의 실제 위치를 눌러 주세요.`);
+        pick.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }, 'secondary'),
       o.is_active
         ? action('운영 중지', async () => { await api('POST', `/api/offices/${o.id}/deactivate`, {}); flash('운영을 중지했습니다.'); route(); }, 'danger')
         : action('운영 재개', async () => { await api('POST', `/api/offices/${o.id}/activate`, {}); flash('운영을 재개했습니다.'); route(); }, 'secondary')))));
   return h('div', {}, h('h1', {}, '관리'), adminMenu('#/admin'),
     table(['사무실', '연락처', '보관 중', '상태', ''], rows, '등록된 사무실이 없습니다.'),
-    h('h2', {}, '새 사무실 등록'),
+    h('h2', {}, '새 사무실 등록 · 위치 고치기'),
+    h('p', { class: 'muted' }, "지도를 눌러 새 사무실 좌표를 고르거나, 목록의 '위치 고치기'를 누른 뒤 지도에서 실제 위치를 누르세요."),
     h('div', { class: 'grid' }, h('div', { class: 'card' }, form), pick));
 }
 page(/^\/admin$/, viewAdminOffices);
