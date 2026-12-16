@@ -582,6 +582,32 @@ async function viewAdminOffices() {
 }
 page(/^\/admin$/, viewAdminOffices);
 
+async function viewAdminUsers(query) {
+  const q = query.get('q') || '';
+  const [{ users }, { offices }] = await Promise.all([
+    api('GET', `/api/admin/users?q=${encodeURIComponent(q)}`), api('GET', '/api/offices'),
+  ]);
+  const search = h('form', { class: 'search' }, h('input', { name: 'q', value: q, placeholder: '학번·이름·이메일' }), h('button', { type: 'submit' }, '검색'));
+  search.addEventListener('submit', (e) => { e.preventDefault(); location.hash = `#/admin/users?q=${encodeURIComponent(new FormData(search).get('q'))}`; });
+  const officeName = (id) => (offices.find((o) => o.id === id) || {}).name || '';
+  const rows = users.map((u) => {
+    const sel = h('select', {}, ['USER', 'STAFF', 'ADMIN'].map((r) => h('option', { value: r, selected: r === u.role }, r)));
+    const off = h('select', {}, h('option', { value: '' }, '-'), offices.map((o) => h('option', { value: o.id, selected: o.id === u.office_id }, o.name)));
+    return h('tr', {},
+      h('td', {}, u.student_no), h('td', {}, u.name, h('div', { class: 'muted' }, u.email)),
+      h('td', {}, u.role, u.office_id ? h('div', { class: 'muted' }, officeName(u.office_id)) : null),
+      h('td', {}, h('div', { class: 'actions' }, sel, off,
+        action('저장', async () => {
+          await api('PATCH', `/api/admin/users/${u.id}/role`, { role: sel.value, office_id: off.value || null });
+          flash(`${u.name}의 역할을 바꿨습니다.`); route();
+        }, 'secondary'))));
+  });
+  return h('div', {}, h('h1', {}, '관리'), adminMenu('#/admin/users'), search,
+    h('p', { class: 'muted' }, '사무실 담당자(STAFF)로 지정하려면 소속 사무실을 함께 고르세요.'),
+    table(['학번', '이름', '역할', '변경'], rows, '사용자가 없습니다.'));
+}
+page(/^\/admin\/users$/, viewAdminUsers);
+
 // ---------- 라우터 ----------
 const routes = [];
 const page = (pattern, view) => routes.push([pattern, view]);
