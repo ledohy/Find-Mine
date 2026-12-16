@@ -13,7 +13,7 @@ const { createReportService } = require('./services/reports');
 
 function createApp({ db, jwtSecret, jwtExpiresIn, today = todayKST, log = false } = {}) {
   if (!jwtSecret) throw new Error('jwtSecret이 필요합니다(JWT_SECRET 환경변수).');
-  const auth = createAuthService(db, { jwtSecret, expiresIn: jwtExpiresIn });
+  const auth = createAuthService(db, { jwtSecret, expiresIn: jwtExpiresIn, today });
   const offices = createOfficeService(db);
   const limiter = createLoginLimiter();
   const stats = createStatsService(db, { today });

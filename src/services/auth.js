@@ -3,18 +3,19 @@ const jwt = require('jsonwebtoken');
 const { duplicate, unauthorized, badInput, notFound, invalidState } = require('../errors');
 const { check, str, len } = require('../validate');
 const { isUniqueViolation } = require('../db');
-const { STUDENT_NO_RE, JBNU_EMAIL_RE } = require('../rules');
+const { STUDENT_NO_RE, JBNU_EMAIL_RE, validEntranceYear, todayKST } = require('../rules');
 
 const publicUser = (u) =>
   u && { id: u.id, student_no: u.student_no, email: u.email, name: u.name, role: u.role, office_id: u.office_id ?? null };
 
-function createAuthService(db, { jwtSecret, expiresIn = '8h' } = {}) {
+function createAuthService(db, { jwtSecret, expiresIn = '8h', today = todayKST } = {}) {
   function signup(body = {}) {
     const { student_no, password, name } = body;
     // 이메일은 대소문자를 구분하지 않도록 소문자로 맞춘다.
     const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : body.email;
     check([
       ['student_no', typeof student_no === 'string' && STUDENT_NO_RE.test(student_no), '학번 9자리를 입력하세요.'],
+      ['student_no', typeof student_no !== 'string' || !STUDENT_NO_RE.test(student_no) || validEntranceYear(student_no, today()), '입학연도가 올해보다 늦은 학번입니다.'],
       ['email', typeof email === 'string' && JBNU_EMAIL_RE.test(email), '전북대 이메일(@jbnu.ac.kr)만 가입할 수 있습니다.'],
       ['password', typeof password === 'string' && password.length >= 8 && password.length <= 72, '비밀번호는 8~72자입니다.'],
       ['name', len(name, 1, 30), '이름을 1~30자로 입력하세요.'],

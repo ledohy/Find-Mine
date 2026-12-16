@@ -102,3 +102,10 @@ test('비밀번호 변경: 현재 비밀번호가 맞아야 하고, 바꾼 뒤�
   await request(t.app).post('/api/auth/login').send({ id: '202219423', password: 'password123' }).expect(401);
   await t.login('202219423', 'newpass1234');
 });
+
+test('입학연도가 올해보다 늦은 학번은 가입할 수 없다', async () => {
+  const t = setup(); // 오늘 2026-12-16
+  const res = await signup(t.app, { ...valid, student_no: '202700001' }).expect(400);
+  assert.match(res.body.error.fields.student_no, /입학연도/);
+  await signup(t.app, { ...valid, student_no: '202600001' }).expect(201);
+});

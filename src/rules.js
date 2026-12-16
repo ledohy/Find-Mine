@@ -2,6 +2,8 @@
 
 // 전북대 학번: 9자리 숫자(입학연도 4자리 + 5자리)
 const STUDENT_NO_RE = /^(19|20)\d{7}$/;
+// 학번 앞 4자리(입학연도)가 올해보다 크면 잘못된 학번
+const validEntranceYear = (no, today) => Number(no.slice(0, 4)) <= Number(today.slice(0, 4));
 // 학교 이메일만 허용
 const JBNU_EMAIL_RE = /^[a-z0-9._%+-]+@jbnu\.ac\.kr$/;
 
@@ -30,4 +32,4 @@ function todayKST() {
   return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 }
 
-module.exports = { STUDENT_NO_RE, JBNU_EMAIL_RE, CATEGORIES, CLAIM_TRANSITIONS, MIN_PROOF_LENGTH, isValidDate, todayKST };
+module.exports = { validEntranceYear, STUDENT_NO_RE, JBNU_EMAIL_RE, CATEGORIES, CLAIM_TRANSITIONS, MIN_PROOF_LENGTH, isValidDate, todayKST };
