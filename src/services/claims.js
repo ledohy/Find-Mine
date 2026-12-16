@@ -92,7 +92,22 @@ function createClaimService(db, { history }) {
     });
   }
 
-  return { load, detail, create, listMine, cancel };
+  // ---- 수정 (본인, REQUESTED) ----
+  function update(user, id, body = {}) {
+    return transaction(db, () => {
+      const c = load(id);
+      if (c.user_id !== user.id) throw forbidden('본인의 신청만 수정할 수 있습니다.');
+      const next = { proof_text: body.proof_text ?? c.proof_text, contact: body.contact ?? c.contact };
+      validateBody(next);
+      if (c.status !== 'REQUESTED') throw invalidState('확인 대기 중인 신청만 수정할 수 있습니다.');
+      db.prepare(
+        `UPDATE claims SET proof_text = ?, contact = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ? AND status = 'REQUESTED'`
+      ).run(str(next.proof_text), str(next.contact), id);
+      return detail(id);
+    });
+  }
+
+  return { load, detail, create, listMine, cancel, update };
 }
 
 module.exports = { createClaimService };
