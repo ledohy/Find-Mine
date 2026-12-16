@@ -8,6 +8,8 @@ test('헬스 체크와 보안 헤더', async () => {
   assert.equal(res.body.ok, true);
   assert.equal(res.headers['x-content-type-options'], 'nosniff');
   assert.equal(res.headers['x-powered-by'], undefined);
+  // 카카오맵 도메인 확인을 위해 다른 사이트에는 출처(origin)만 보낸다.
+  assert.equal(res.headers['referrer-policy'], 'strict-origin-when-cross-origin');
 });
 
 test('JSON이 아닌 상태 변경 요청은 415, 깨진 JSON은 400, 없는 API는 404', async () => {
