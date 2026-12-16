@@ -27,6 +27,8 @@ async function api(method, url, body) {
   const res = await fetch(url, opt);
   const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
   if (!res.ok) {
+    // 토큰이 만료되었거나 계정이 사라졌으면 로그인 화면으로 보낸다.
+    if (res.status === 401 && state.user) logout();
     const e = data.error || {};
     const detail = e.fields ? ' ' + Object.values(e.fields).join(' ') : '';
     throw new Error((e.message || `요청 실패 (${res.status})`) + detail);
