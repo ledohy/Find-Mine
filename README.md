@@ -70,7 +70,7 @@ docs/             API·ERD·상태 전이·배포·시연 문서
 - Node.js 24 권장(22.13 이상), Express 5
 - SQLite — Node 내장 `node:sqlite` (네이티브 빌드 없음)
 - 인증: bcryptjs 비밀번호 해시 + JWT(HS256) `Authorization: Bearer`, 매 요청 토큰의 `sub`로 DB에서 사용자를 다시 읽음
-- 화면: 빌드 없는 HTML/CSS/바닐라 JS 단일 페이지(`public/`), 지도는 Leaflet + OpenStreetMap
+- 화면: 빌드 없는 HTML/CSS/바닐라 JS 단일 페이지(`public/`), 지도는 카카오맵(키가 있을 때) 또는 Leaflet + OpenStreetMap(`public/map.js` 어댑터)
 - 테스트: Node 내장 `node:test` + supertest
 
 ## 설치와 실행
@@ -107,6 +107,7 @@ npm start
 | `JWT_SECRET` | — | JWT 서명 키(32자 이상, 필수) |
 | `JWT_EXPIRES_IN` | `8h` | 토큰 유효 시간 |
 | `LOG_REQUESTS` | `true` | API 요청 로그 출력 |
+| `KAKAO_JS_KEY` | (비움) | 카카오맵 JavaScript 키. 비워 두면 OpenStreetMap 지도 사용([설정 방법](docs/kakao-map.md)) |
 | `ADMIN_STUDENT_NO` / `ADMIN_EMAIL` / `ADMIN_PASSWORD` / `ADMIN_NAME` | — | `db:init`이 만드는 관리자 |
 | `SEED_PASSWORD` | — | `db:seed`가 만드는 시연 담당자·학생 공통 비밀번호 |
 
@@ -144,7 +145,7 @@ npm test
 
 - **오아시스(학교 통합 로그인) 연동은 하지 않았습니다.** 학교 인증 API를 쓸 수 없어, 학번(9자리)과 `@jbnu.ac.kr` 이메일 형식 검사로 대신합니다. 이메일 실제 소유 확인(메일 인증)은 없습니다.
 - 학부사무실 좌표는 지도에서 찍은 **대략적인 위치**이며, 관리자 화면에서 고칠 수 있습니다.
-- 지도 타일은 OpenStreetMap 공개 서버를 쓰므로 외부 인터넷이 필요합니다.
+- 지도는 외부 인터넷이 필요합니다. 카카오맵은 Kakao Developers에 등록한 도메인에서만 열리고, 실패하면 OpenStreetMap으로 자동 대체됩니다.
 - 사진 업로드는 없습니다(비공개 특징 글로 본인 확인).
 - JWT 방식이라 로그아웃은 화면에서 토큰을 지우는 것이고, 서버에서 토큰을 즉시 무효화하지는 않습니다. 대신 요청마다 DB에서 사용자를 다시 읽어 역할 변경은 바로 반영됩니다.
 
