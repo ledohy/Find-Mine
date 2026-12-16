@@ -143,7 +143,33 @@ function createClaimService(db, { history }) {
     return { claim: d, history: history.list('CLAIM', id) };
   }
 
-  return { load, detail, create, listMine, cancel, update, listForStaff, get };
+  // 조건부로 물품 상태를 바꾸고 이력을 남긴다. 다른 요청이 먼저 바꿨다면 409로 트랜잭션 전체 롤백.
+  function moveItem(item, to, actorId, action, opts) {
+    return history.change('ITEM', item, to, actorId, action, opts);
+  }
+
+  // ---- 승인 (담당자): 신청 APPROVED + 물품 RESERVED + 같은 물품의 다른 대기 신청 REJECTED, 한 트랜잭션 ----
+  function approve(user, id) {
+    return transaction(db, () => {
+      const c = load(id);
+      const item = requireManager(user, c);
+      requireState(c, 'APPROVE');
+      if (item.status !== 'STORED') throw invalidState('보관 중인 물품의 신청만 승인할 수 있습니다.');
+      const decided = { decided_by: user.id, decided_at: new Date().toISOString() };
+      const causeId = history.change('CLAIM', c, 'APPROVED', user.id, 'APPROVE', { extra: decided });
+      moveItem(item, 'RESERVED', user.id, 'RESERVE', { causeId });
+      const others = db
+        .prepare(`SELECT * FROM claims WHERE item_id = ? AND id != ? AND status = 'REQUESTED' ORDER BY id`)
+        .all(c.item_id, c.id);
+      const reason = `다른 신청(#${c.id})이 승인됨`;
+      for (const o of others) {
+        history.change('CLAIM', o, 'REJECTED', user.id, 'AUTO_REJECT', { reason, causeId, extra: { reject_reason: reason, ...decided } });
+      }
+      return { claim: detail(id), autoRejected: others.map((o) => o.id) };
+    });
+  }
+
+  return { load, detail, create, listMine, cancel, update, listForStaff, get, approve };
 }
 
 module.exports = { createClaimService };
