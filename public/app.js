@@ -282,6 +282,36 @@ async function viewClaim(_q, id) {
 }
 page(/^\/claims\/(\d+)$/, viewClaim);
 
+// ---------- 주운 물건 맡기기 ----------
+function itemFields(offices, v = {}) {
+  return [
+    field('물품명', h('input', { name: 'title', required: true, maxlength: 50, value: v.title || '', placeholder: '예: 검은색 무선 이어폰 케이스' })),
+    field('분류', h('select', { name: 'category', required: true },
+      state.categories.map((c) => h('option', { value: c, selected: c === v.category }, c)))),
+    field('주운 장소', h('input', { name: 'found_place', required: true, maxlength: 100, value: v.found_place || '', placeholder: '예: 공대 7호관 2층 복도' })),
+    field('주운 날짜', h('input', { name: 'found_at', type: 'date', required: true, max: state.today, value: v.found_at || state.today })),
+    offices ? field('맡길 학부사무실', h('select', { name: 'office_id', required: true },
+      offices.map((o) => h('option', { value: o.id }, `${o.name} (${o.building})`)))) : null,
+    field('공개 설명', h('input', { name: 'public_desc', maxlength: 500, value: v.public_desc || '', placeholder: '누구나 볼 수 있는 설명' })),
+  ];
+}
+
+async function viewDeposit() {
+  const { offices } = await api('GET', '/api/offices');
+  const form = onSubmit(h('form', { class: 'stack' },
+    ...itemFields(offices),
+    field('주인만 알 만한 특징 (선택, 담당자만 봄)', h('input', { name: 'secret_note', maxlength: 500, placeholder: '예: 안쪽에 스티커' })),
+    h('button', { type: 'submit' }, '맡기기 등록')), async (data) => {
+    await api('POST', '/api/items/deposits', data);
+    flash('등록했습니다. 선택한 사무실에 물건을 가져다 주세요. 담당자가 접수하면 목록에 공개됩니다.');
+    location.hash = '#/my-deposits';
+  });
+  return h('div', {}, h('h1', {}, '주운 물건 맡기기'),
+    h('p', { class: 'muted' }, '가까운 학부사무실을 골라 등록한 뒤 물건을 가져다 주세요. 학과와 상관없이 맡길 수 있습니다.'),
+    h('div', { class: 'card' }, form));
+}
+page(/^\/deposit$/, viewDeposit);
+
 // ---------- 라우터 ----------
 const routes = [];
 const page = (pattern, view) => routes.push([pattern, view]);
