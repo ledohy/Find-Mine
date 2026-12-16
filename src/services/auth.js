@@ -1,6 +1,6 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const { duplicate, unauthorized, badInput } = require('../errors');
+const { duplicate, unauthorized, badInput, notFound, invalidState } = require('../errors');
 const { check, str, len } = require('../validate');
 const { isUniqueViolation } = require('../db');
 const { STUDENT_NO_RE, JBNU_EMAIL_RE } = require('../rules');
@@ -61,7 +61,32 @@ function createAuthService(db, { jwtSecret, expiresIn = '8h' } = {}) {
     }
   }
 
-  return { signup, login, userFromToken };
+  // 관리자: 사용자 목록(학번·이름 검색)
+  function listUsers({ q } = {}) {
+    const like = `%${String(q || '').replace(/[%_]/g, '')}%`;
+    return db
+      .prepare(`SELECT * FROM users WHERE student_no LIKE ? OR name LIKE ? OR email LIKE ? ORDER BY role DESC, id`)
+      .all(like, like, like)
+      .map(publicUser);
+  }
+
+  // 관리자: 역할 지정. STAFF는 반드시 활성 사무실에 소속되고, 그 외 역할은 소속이 없다.
+  function setRole(adminId, userId, { role, office_id } = {}) {
+    check([['role', ['USER', 'STAFF', 'ADMIN'].includes(role), '역할은 USER, STAFF, ADMIN 중 하나입니다.']]);
+    const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
+    if (!user) throw notFound('사용자');
+    let officeId = null;
+    if (role === 'STAFF') {
+      const office = db.prepare('SELECT * FROM offices WHERE id = ? AND is_active = 1').get(Number(office_id));
+      check([['office_id', Boolean(office), '담당자는 운영 중인 사무실에 소속되어야 합니다.']]);
+      officeId = office.id;
+    }
+    if (userId === adminId && role !== 'ADMIN') throw invalidState('자기 자신의 관리자 권한은 해제할 수 없습니다.');
+    db.prepare('UPDATE users SET role = ?, office_id = ? WHERE id = ?').run(role, officeId, userId);
+    return publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(userId));
+  }
+
+  return { signup, login, userFromToken, listUsers, setRole };
 }
 
 module.exports = { createAuthService, publicUser };

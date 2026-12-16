@@ -48,6 +48,12 @@ function createApp({ db, jwtSecret, jwtExpiresIn } = {}) {
   app.post('/api/auth/login', (req, res) => res.json(auth.login(body(req))));
   app.post('/api/auth/signup', (req, res) => res.status(201).json({ user: auth.signup(body(req)) }));
 
+  // ---- 사용자 관리(관리자) ----
+  app.get('/api/admin/users', role('ADMIN'), (req, res) => res.json({ users: auth.listUsers(req.query) }));
+  app.patch('/api/admin/users/:id/role', role('ADMIN'), (req, res) =>
+    res.json({ user: auth.setRole(req.user.id, id(req), body(req)) })
+  );
+
   // ---- 학부사무실 ----
   app.get('/api/offices', login, (_req, res) => res.json({ offices: offices.list() }));
   app.get('/api/offices/:id', login, (req, res) => res.json({ office: offices.get(id(req)) }));
