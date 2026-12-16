@@ -21,6 +21,16 @@ function createApp({ db, jwtSecret, jwtExpiresIn, today = todayKST } = {}) {
   app.disable('x-powered-by');
   app.use(express.json({ limit: '20kb' }));
 
+  // 기본 보안 헤더
+  app.use((_req, res, next) => {
+    res.set({
+      'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'DENY',
+      'Referrer-Policy': 'same-origin',
+    });
+    next();
+  });
+
   // 인증: Authorization: Bearer <JWT> 검증 후 sub로 DB에서 사용자를 다시 읽는다.
   app.use((req, _res, next) => {
     const m = /^Bearer (.+)$/.exec(req.headers.authorization || '');
