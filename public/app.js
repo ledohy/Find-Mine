@@ -85,7 +85,7 @@ function renderHeader() {
     h('a', { href, class: location.hash.startsWith(href) ? 'active' : null }, t)));
   const roleName = { USER: '학생', STAFF: '사무실 담당자', ADMIN: '관리자' };
   document.getElementById('who').replaceChildren(...(state.user ? [
-    h('span', {}, `${state.user.name} (${roleName[state.user.role]})`),
+    h('a', { href: '#/me', class: 'me' }, `${state.user.name} (${roleName[state.user.role]})`),
     action('로그아웃', async () => logout(), 'secondary'),
   ] : []));
 }
@@ -659,6 +659,24 @@ async function viewAdminStats() {
     h('h2', {}, '사무실별 현황'), table(['사무실', '보관 중', '접수 대기', '반환 완료'], rows, '사무실이 없습니다.'));
 }
 page(/^\/admin\/stats$/, viewAdminStats);
+
+// ---------- 내 정보 ----------
+function viewMe() {
+  const u = state.user;
+  const form = onSubmit(h('form', { class: 'stack' },
+    field('현재 비밀번호', h('input', { name: 'current', type: 'password', required: true, autocomplete: 'current-password' })),
+    field('새 비밀번호 (8자 이상)', h('input', { name: 'next', type: 'password', required: true, minlength: 8, autocomplete: 'new-password' })),
+    h('button', { type: 'submit' }, '비밀번호 변경')), async (data) => {
+    await api('POST', '/api/auth/password', data);
+    flash('비밀번호를 바꿨습니다.');
+    form.reset();
+  });
+  return h('div', {}, h('h1', {}, '내 정보'),
+    h('div', { class: 'grid' },
+      h('div', { class: 'card' }, h('p', {}, h('b', {}, '이름 '), u.name), h('p', {}, h('b', {}, '학번 '), u.student_no), h('p', {}, h('b', {}, '이메일 '), u.email)),
+      h('div', { class: 'card' }, h('h2', { style: 'margin-top:0' }, '비밀번호 변경'), form)));
+}
+page(/^\/me$/, viewMe);
 
 // ---------- 라우터 ----------
 

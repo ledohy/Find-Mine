@@ -79,3 +79,5 @@ form.search input { flex:1; min-width:200px; }
 .tile .num { font-size:28px; font-weight:700; color:var(--accent); }
 .hint { font-size:13px; font-weight:600; color:var(--ok); }
 .pickup { margin-top:4px; font-size:13px; color:var(--accent); }
+#who a.me { color:var(--muted); text-decoration:none; }
+#who a.me:hover { text-decoration:underline; }
