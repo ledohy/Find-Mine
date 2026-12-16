@@ -50,8 +50,18 @@ function setup({ today = '2026-12-16' } = {}) {
     );
   }
 
+  const itemBody = (officeId, extra = {}) => ({
+    title: '검은색 무선 이어폰 케이스', category: '전자기기', found_place: '공대 7호관 2층 복도', found_at: '2026-12-15',
+    office_id: officeId, public_desc: '검은색 케이스, 이어폰 2개', secret_note: '케이스 안쪽에 노란 별 스티커', ...extra,
+  });
+  // 담당자가 직접 등록한 보관 중 물품 ID
+  async function storedItem(staffAgent, officeId, extra) {
+    const res = await staffAgent.post('/api/items').send(itemBody(officeId, extra)).expect(201);
+    return res.body.item.id;
+  }
+  const itemStatus = (id) => db.prepare('SELECT status FROM items WHERE id = ?').get(id).status;
   const count = (sql, ...p) => db.prepare(sql).get(...p).n;
-  return { db, app, clock, login, student, admin, staff, office, count };
+  return { db, app, clock, login, student, admin, staff, office, count, itemBody, storedItem, itemStatus };
 }
 
 module.exports = { setup, request, TEST_SECRET };
