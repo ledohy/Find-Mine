@@ -75,14 +75,28 @@ docs/             API·ERD·상태 전이·배포·시연 문서
 
 ## 설치와 실행
 
+Node.js 24 이상이 필요합니다(`node -v`로 확인). 아래 순서대로 한 번씩 실행하세요.
+
 ```bash
+# 1. 코드 받기
 git clone https://github.com/ledohy/Find-Mine.git
 cd Find-Mine
+
+# 2. 패키지 설치 (처음 한 번, 빠뜨리면 "Cannot find module" 오류)
 npm install
-cp .env.example .env      # JWT_SECRET, ADMIN_PASSWORD, SEED_PASSWORD 반드시 변경
-npm run db:seed           # 스키마 + 관리자 + 사무실 8곳 + 시연 계정 + 습득물 12개
-npm start                 # http://localhost:3000
+
+# 3. 환경변수 파일 만들기 → .env를 열어 JWT_SECRET, ADMIN_PASSWORD, SEED_PASSWORD 값을 바꾸기
+cp .env.example .env
+
+# 4. DB 만들기 + 시연 데이터 (관리자, 사무실 8곳, 시연 계정, 습득물 12개)
+npm run db:seed
+
+# 5. 서버 실행
+npm start
 ```
+
+5번 후 브라우저에서 **http://localhost:3000** 을 엽니다(`0.0.0.0` 주소로는 열리지 않습니다).
+로그인 계정은 [docs/demo.md](docs/demo.md)에 있습니다.
 
 ## 환경변수 (`.env`)
 
