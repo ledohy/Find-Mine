@@ -1,12 +1,17 @@
 const express = require('express');
 const { AppError } = require('./errors');
+const { createAuthService } = require('./services/auth');
 
-function createApp() {
+function createApp({ db } = {}) {
+  const auth = createAuthService(db);
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '20kb' }));
 
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
+
+  // ---- 인증 ----
+  app.post('/api/auth/signup', (req, res) => res.status(201).json({ user: auth.signup(req.body || {}) }));
 
   app.use('/api', (_req, _res, next) => next(new AppError(404, 'NOT_FOUND', '없는 API입니다.')));
 
