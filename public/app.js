@@ -462,9 +462,14 @@ function officeMenu(cur) {
 
 async function viewOffice(query) {
   const status = query.get('status') ?? 'DEPOSIT_REQUESTED';
-  const { items } = await api('GET', `/api/office/items${status ? `?status=${status}` : ''}`);
+  const qs = new URLSearchParams();
+  if (status) qs.set('status', status);
+  if (query.get('older_than')) qs.set('older_than', query.get('older_than'));
+  const { items } = await api('GET', `/api/office/items?${qs}`);
+  const old = query.get('older_than') || '';
   const tabs = h('div', { class: 'tabs sub' }, [['DEPOSIT_REQUESTED', '접수 대기'], ['STORED', '보관 중'], ['RESERVED', '반환 예정'], ['', '전체']]
-    .map(([s, t]) => h('a', { href: `#/office?status=${s}`, class: s === status ? 'active' : null }, t)));
+    .map(([s, t]) => h('a', { href: `#/office?status=${s}`, class: s === status && !old ? 'active' : null }, t)),
+    h('a', { href: '#/office?status=STORED&older_than=180', class: old ? 'active' : null }, '보관 6개월 경과(폐기 후보)'));
   const rows = items.map((it) => h('tr', {},
     h('td', {}, h('a', { href: `#/items/${it.id}` }, it.title), h('div', { class: 'muted' }, `${it.category} · ${it.found_at} · ${it.found_place}`)),
     h('td', {}, it.finder_name ? `${it.finder_name} (${it.finder_student_no})` : '담당자 등록'),
