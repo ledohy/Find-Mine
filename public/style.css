@@ -39,3 +39,4 @@ button:disabled { opacity:.5; cursor:wait; }
 .chip.active { background:var(--accent); color:#fff; border-color:var(--accent); }
 form.search { display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
 form.search input { flex:1; min-width:200px; }
+.secret { background:#fff4d6; padding:6px 8px; border-radius:6px; font-size:14px; }

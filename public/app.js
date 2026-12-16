@@ -180,6 +180,26 @@ async function viewItems(query) {
 }
 page(/^\/items$/, viewItems);
 
+// ---------- 습득물 상세 ----------
+async function viewItemDetail(_q, id) {
+  const { item } = await api('GET', `/api/items/${id}`);
+  return h('div', {},
+    h('p', {}, h('a', { href: '#/items' }, '← 습득물 찾기')),
+    h('h1', {}, item.title, ' ', itemBadge(item.status)),
+    h('div', { class: 'grid' },
+      h('div', { class: 'card' },
+        h('p', {}, h('b', {}, '분류 '), item.category),
+        h('p', {}, h('b', {}, '습득 '), `${item.found_at} · ${item.found_place}`),
+        h('p', {}, item.public_desc || ''),
+        item.secret_note ? h('p', { class: 'secret' }, h('b', {}, '비공개 특징(담당자만) '), item.secret_note) : null),
+      h('div', { class: 'card' },
+        h('h2', { style: 'margin-top:0' }, '보관 장소'),
+        h('p', {}, h('b', {}, item.office_name)),
+        h('p', { class: 'muted' }, `${item.office_building} ${item.office_room || ''}`),
+        h('p', { class: 'muted' }, `☎ ${item.office_phone || '-'} · ${item.office_hours}`))));
+}
+page(/^\/items\/(\d+)$/, viewItemDetail);
+
 // ---------- 라우터 ----------
 const routes = [];
 const page = (pattern, view) => routes.push([pattern, view]);
