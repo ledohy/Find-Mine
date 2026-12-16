@@ -386,9 +386,27 @@ function itemFields(offices, v = {}) {
   ];
 }
 
+// 학과 이름을 입력하면 그 학과의 단과대학 사무실을 골라 준다(datalist 자동완성).
+function deptPicker(departments, onPick) {
+  const listId = 'dept-list';
+  const input = h('input', { list: listId, placeholder: '학과 이름 입력 (예: 전자공학부)', autocomplete: 'off' });
+  const hint = h('div', { class: 'hint' });
+  input.addEventListener('change', () => {
+    const d = departments.find((x) => x.name === input.value.trim());
+    if (!d) { hint.textContent = '목록에 있는 학과 이름을 골라 주세요.'; return; }
+    if (!d.office_id) { hint.textContent = `${d.name}은(는) 단과대학 사무실이 없어요. 가까운 사무실을 직접 골라 주세요.`; return; }
+    onPick(d.office_id);
+    hint.textContent = `${d.college} → ${d.office_name}`;
+  });
+  return h('div', {}, field('학과로 사무실 찾기 (선택)', input),
+    h('datalist', { id: listId }, departments.map((d) => h('option', { value: d.name }, d.college))), hint);
+}
+
 async function viewDeposit() {
-  const { offices } = await api('GET', '/api/offices');
+  const [{ offices }, { departments }] = await Promise.all([api('GET', '/api/offices'), api('GET', '/api/departments')]);
+  const pickOffice = (id) => { form.querySelector('[name=office_id]').value = String(id); };
   const form = onSubmit(h('form', { class: 'stack' },
+    deptPicker(departments, (id) => pickOffice(id)),
     ...itemFields(offices),
     field('주인만 알 만한 특징 (선택, 담당자만 봄)', h('input', { name: 'secret_note', maxlength: 500, placeholder: '예: 안쪽에 스티커' })),
     h('button', { type: 'submit' }, '맡기기 등록')), async (data) => {
