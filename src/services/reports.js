@@ -43,7 +43,36 @@ function createReportService(db, { today, history }) {
     return db.prepare('SELECT * FROM lost_reports WHERE user_id = ? ORDER BY id DESC').all(user.id);
   }
 
-  return { create, listMine };
+  function get(user, id) {
+    return { report: load(user, id), history: history.list('REPORT', id) };
+  }
+
+  // 본인, OPEN일 때만 수정
+  function update(user, id, body = {}) {
+    return transaction(db, () => {
+      const r = load(user, id);
+      if (r.user_id !== user.id) throw forbidden('본인의 분실 신고만 수정할 수 있습니다.');
+      const v = validate({ ...r, ...body });
+      if (r.status !== 'OPEN') throw invalidState('진행 중인 분실 신고만 수정할 수 있습니다.');
+      db.prepare(
+        `UPDATE lost_reports SET title=?, category=?, lost_at=?, lost_place=?, description=?, updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?`
+      ).run(v.title, v.category, v.lost_at, v.lost_place, v.description, id);
+      return row(id);
+    });
+  }
+
+  // 본인 종료(다른 곳에서 찾았거나 더 찾지 않음)
+  function close(user, id) {
+    return transaction(db, () => {
+      const r = load(user, id);
+      if (r.user_id !== user.id) throw forbidden('본인의 분실 신고만 종료할 수 있습니다.');
+      if (r.status !== 'OPEN') throw invalidState('이미 종료된 분실 신고입니다.');
+      history.change('REPORT', r, 'CLOSED', user.id, 'CLOSE');
+      return row(id);
+    });
+  }
+
+  return { create, listMine, get, update, close };
 }
 
 module.exports = { createReportService };
