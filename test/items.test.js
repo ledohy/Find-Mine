@@ -1,0 +1,73 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { setup, request } = require('./helpers');
+
+async function ctx() {
+  const t = setup();
+  const eng = t.office('공과대학 학부사무실');
+  const lib = t.office('중앙도서관 안내데스크');
+  const engStaff = await t.staff(eng);
+  const libStaff = await t.staff(lib);
+  const s = await t.student();
+  return { ...t, eng, lib, engStaff, libStaff, s };
+}
+
+test('담당자 직접 등록은 자기 사무실로 고정되고 바로 보관 중이 된다', async () => {
+  const c = await ctx();
+  const res = await c.engStaff.post('/api/items').send(c.itemBody(c.lib)).expect(201);
+  assert.equal(res.body.item.office_id, c.eng); // 다른 사무실을 보내도 자기 사무실
+  assert.equal(res.body.item.status, 'STORED');
+});
+
+test('학생에게는 목록·상세 어디에도 비공개 특징이 내려가지 않는다', async () => {
+  const c = await ctx();
+  const id = await c.storedItem(c.engStaff, c.eng);
+  const list = await c.s.get('/api/items').expect(200);
+  assert.equal('secret_note' in list.body.items[0], false);
+  const one = await c.s.get(`/api/items/${id}`).expect(200);
+  assert.equal(JSON.stringify(one.body).includes('노란 별'), false);
+  const mine = await c.engStaff.get(`/api/items/${id}`).expect(200);
+  assert.equal(mine.body.item.secret_note, '케이스 안쪽에 노란 별 스티커');
+  const otherOffice = await c.libStaff.get(`/api/items/${id}`).expect(200);
+  assert.equal('secret_note' in otherOffice.body.item, false);
+});
+
+test('분류·사무실·검색어로 목록을 거를 수 있다', async () => {
+  const c = await ctx();
+  await c.storedItem(c.engStaff, c.eng, { title: '갈색 카드지갑', category: '지갑·카드' });
+  await c.storedItem(c.engStaff, c.eng, { title: '남색 백팩', category: '가방' });
+  await c.storedItem(c.libStaff, c.lib, { title: '파란 우산', category: '우산', found_place: '도서관 1층' });
+  const get = async (qs) => (await c.s.get(`/api/items?${qs}`).expect(200)).body.items.length;
+  assert.equal(await get(''), 3);
+  assert.equal(await get(`category=${encodeURIComponent('가방')}`), 1);
+  assert.equal(await get(`office_id=${c.lib}`), 1);
+  assert.equal(await get(`q=${encodeURIComponent('도서관')}`), 1);
+  assert.equal(await get(`q=${encodeURIComponent('%')}`), 3); // LIKE 특수문자는 무시
+});
+
+test('비로그인은 목록을 볼 수 없다', async () => {
+  const c = await ctx();
+  await request(c.app).get('/api/items').expect(401);
+});
+
+test('담당자는 자기 사무실 물품만 수정·폐기할 수 있고 폐기하면 목록에서 사라진다', async () => {
+  const c = await ctx();
+  const id = await c.storedItem(c.engStaff, c.eng);
+  await c.libStaff.post(`/api/items/${id}/dispose`).send({}).expect(403);
+  await c.engStaff.patch(`/api/items/${id}`).send({ public_desc: '검은색, 충전 케이블 없음' }).expect(200);
+  await c.engStaff.post(`/api/items/${id}/dispose`).send({ reason: '보관 기한 6개월 경과' }).expect(200);
+  assert.equal(c.itemStatus(id), 'DISPOSED');
+  assert.equal((await c.s.get('/api/items').expect(200)).body.items.length, 0);
+  await c.engStaff.patch(`/api/items/${id}`).send({ title: 'x' }).expect(409);
+  await c.engStaff.post(`/api/items/${id}/dispose`).send({}).expect(409);
+});
+
+test('담당자는 사무실을 옮길 수 없지만 관리자는 옮길 수 있다', async () => {
+  const c = await ctx();
+  const id = await c.storedItem(c.engStaff, c.eng);
+  await c.engStaff.patch(`/api/items/${id}`).send({ office_id: c.lib }).expect(200);
+  assert.equal(c.db.prepare('SELECT office_id FROM items WHERE id=?').get(id).office_id, c.eng);
+  const a = await c.admin();
+  await a.patch(`/api/items/${id}`).send({ office_id: c.lib }).expect(200);
+  assert.equal(c.db.prepare('SELECT office_id FROM items WHERE id=?').get(id).office_id, c.lib);
+});
