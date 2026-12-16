@@ -12,6 +12,7 @@
 | 403 | `FORBIDDEN` | 역할·소유권·소속 사무실 위반 |
 | 404 | `NOT_FOUND` | 대상 없음(볼 수 없는 물품 포함) |
 | 409 | `INVALID_STATE` / `DUPLICATE` | 허용되지 않은 상태 변경 / 중복 |
+| 413 | `TOO_LARGE` | 요청 본문 20KB 초과 |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | JSON이 아닌 요청 |
 | 429 | `TOO_MANY_ATTEMPTS` | 로그인 실패 5회 초과(1분) |
 | 500 | `INTERNAL_ERROR` | 저장 오류(트랜잭션 롤백, 변경 없음) |
@@ -42,7 +43,7 @@
 
 | 메서드 | 경로 | 권한 | 설명 |
 |---|---|---|---|
-| GET | `/api/items?category=&office_id=&q=&sort=old` | 로그인 | 보관 중 목록(비공개 특징 제외) |
+| GET | `/api/items?category=&office_id=&q=&sort=old&limit=&offset=` | 로그인 | 보관 중 목록(비공개 특징 제외), 기본 60개·최대 200개 |
 | GET | `/api/items/:id` | 로그인 | 상세 + 사무실 위치. 보관 중이 아니면 담당자·습득자만 |
 | GET | `/api/items/:id/history` | 담당자·습득자 | 상태 이력 |
 | POST | `/api/items/deposits` | USER | 맡기기 등록 → DEPOSIT_REQUESTED |
