@@ -1,3 +1,4 @@
+const path = require('path');
 const express = require('express');
 const { AppError, unauthorized, forbidden, badInput } = require('./errors');
 const { todayKST, CATEGORIES } = require('./rules');
@@ -138,6 +139,9 @@ function createApp({ db, jwtSecret, jwtExpiresIn, today = todayKST } = {}) {
   app.get('/api/reports/:id/matches', login, (req, res) => res.json({ items: reports.matches(req.user, id(req)) }));
 
   app.use('/api', (_req, _res, next) => next(new AppError(404, 'NOT_FOUND', '없는 API입니다.')));
+
+  // ---- 화면(정적 파일) ----
+  app.use(express.static(path.join(__dirname, '..', 'public')));
 
   // 오류 처리: AppError는 해당 상태 코드로, 그 밖의 오류는 500으로 응답한다.
   // eslint-disable-next-line no-unused-vars
