@@ -121,6 +121,32 @@ function viewSignup() {
 }
 page(/^\/signup$/, viewSignup);
 
+// ---------- 습득물 찾기 (목록) ----------
+const ITEM_STATUS = {
+  DEPOSIT_REQUESTED: '접수 대기', DEPOSIT_REJECTED: '접수 거절', DEPOSIT_CANCELED: '맡기기 취소',
+  STORED: '보관 중', RESERVED: '반환 예정', RETURNED: '반환 완료', DISPOSED: '폐기',
+};
+const itemBadge = (s) => h('span', { class: `badge i-${s}` }, ITEM_STATUS[s] || s);
+
+function itemCard(it) {
+  return h('div', { class: 'card item' },
+    h('div', { class: 'muted' }, `${it.category} · ${it.found_at} 습득`),
+    h('h2', { style: 'margin:2px 0 4px' }, it.title),
+    h('p', { class: 'muted', style: 'margin:0' }, `${it.found_place}에서 발견`),
+    h('p', {}, it.public_desc || ''),
+    h('p', { class: 'muted' }, '보관: ', h('b', {}, it.office_name)),
+    h('a', { href: `#/items/${it.id}` }, '자세히 보기 →'));
+}
+
+async function viewItems() {
+  const { items } = await api('GET', '/api/items');
+  return h('div', {},
+    h('h1', {}, '습득물 찾기'),
+    h('p', { class: 'muted' }, '학부사무실에 맡겨진 물건입니다. 내 물건이면 자세히 보기에서 신청하세요.'),
+    items.length ? h('div', { class: 'grid' }, items.map(itemCard)) : h('div', { class: 'card empty' }, '보관 중인 습득물이 없습니다.'));
+}
+page(/^\/items$/, viewItems);
+
 // ---------- 라우터 ----------
 const routes = [];
 const page = (pattern, view) => routes.push([pattern, view]);
