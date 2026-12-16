@@ -749,6 +749,11 @@ async function route() {
   $view.replaceChildren(h('div', { class: 'card empty' }, '없는 페이지입니다.'));
 }
 
+// 다른 화면으로 이동하면 이전 화면의 오류 안내는 지운다(성공 안내는 남겨 둔다).
+window.addEventListener('hashchange', () => {
+  const err = document.querySelector('#flash .msg.error');
+  if (err) err.remove();
+});
 window.addEventListener('hashchange', route);
 (async () => {
   const me = await api('GET', '/api/auth/me').catch(() => ({}));
