@@ -37,3 +37,5 @@ button:disabled { opacity:.5; cursor:wait; }
 .chips { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
 .chip { padding:5px 12px; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--fg); text-decoration:none; font-size:14px; }
 .chip.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+form.search { display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
+form.search input { flex:1; min-width:200px; }

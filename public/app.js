@@ -145,15 +145,36 @@ function categoryChips(current, toHash) {
       h('a', { href: toHash(v), class: 'chip' + (v === current ? ' active' : '') }, t)));
 }
 
+// 현재 검색 조건을 유지한 채 한 값만 바꾼 주소를 만든다.
+function withParam(query, key, value) {
+  const q = new URLSearchParams(query);
+  if (value) q.set(key, value); else q.delete(key);
+  const s = q.toString();
+  return `#/items${s ? '?' + s : ''}`;
+}
+
 async function viewItems(query) {
   const category = query.get('category') || '';
   const params = new URLSearchParams();
-  if (category) params.set('category', category);
-  const { items } = await api('GET', `/api/items?${params}`);
-  const toHash = (v) => (v ? `#/items?category=${encodeURIComponent(v)}` : '#/items');
+  for (const k of ['category', 'q', 'office_id']) if (query.get(k)) params.set(k, query.get(k));
+  const [{ items }, { offices }] = await Promise.all([api('GET', `/api/items?${params}`), api('GET', '/api/offices')]);
+  const toHash = (v) => withParam(query, 'category', v);
+  const search = h('form', { class: 'search' },
+    h('input', { name: 'q', placeholder: '물품명·설명·습득 장소 검색', value: query.get('q') || '' }),
+    h('select', { name: 'office_id' }, h('option', { value: '' }, '모든 사무실'),
+      offices.map((o) => h('option', { value: o.id, selected: String(o.id) === query.get('office_id') }, `${o.name} (${o.stored_count})`))),
+    h('button', { type: 'submit' }, '검색'));
+  search.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const d = new FormData(search);
+    let q = new URLSearchParams(query);
+    for (const k of ['q', 'office_id']) { if (d.get(k)) q.set(k, d.get(k)); else q.delete(k); }
+    location.hash = `#/items${q.toString() ? '?' + q : ''}`;
+  });
   return h('div', {},
     h('h1', {}, '습득물 찾기'),
     h('p', { class: 'muted' }, '학부사무실에 맡겨진 물건입니다. 내 물건이면 자세히 보기에서 신청하세요.'),
+    search,
     categoryChips(category, toHash),
     items.length ? h('div', { class: 'grid' }, items.map(itemCard)) : h('div', { class: 'card empty' }, '보관 중인 습득물이 없습니다.'));
 }
