@@ -7,6 +7,11 @@
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning src/server.js"
   },
-  "engines": { "node": ">=22.13" },
-  "license": "UNLICENSED"
+  "engines": {
+    "node": ">=22.13"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "express": "^5.3.0"
+  }
 }
