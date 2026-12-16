@@ -454,6 +454,21 @@ function officeItemActions(it) {
       await post('reject-deposit', { reason }, '접수를 거절했습니다.');
     }, 'danger'),
   ];
+  if (it.status === 'STORED') return [
+    action('수정', async () => {
+      const public_desc = window.prompt('공개 설명', it.public_desc); if (public_desc === null) return;
+      const secret_note = window.prompt('비공개 특징', it.secret_note); if (secret_note === null) return;
+      await api('PATCH', `/api/items/${it.id}`, { public_desc, secret_note }); flash('수정했습니다.'); route();
+    }, 'secondary'),
+    action('폐기', async () => {
+      const reason = window.prompt('폐기 사유 (대기 중인 소유 신청은 모두 거절됩니다)', '보관 기한 경과'); if (reason === null) return;
+      await post('dispose', { reason }, '폐기했습니다.');
+    }, 'danger'),
+    action('삭제', async () => {
+      if (!window.confirm('오등록이라 삭제할까요? 신청 기록이 있으면 삭제되지 않습니다.')) return;
+      await api('DELETE', `/api/items/${it.id}`); flash('삭제했습니다.'); route();
+    }, 'danger'),
+  ];
   return [];
 }
 page(/^\/office$/, viewOffice);
