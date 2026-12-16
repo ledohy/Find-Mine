@@ -5,7 +5,8 @@ const { check, str, len } = require('../validate');
 const { isUniqueViolation } = require('../db');
 const { STUDENT_NO_RE, JBNU_EMAIL_RE } = require('../rules');
 
-const publicUser = (u) => u && { id: u.id, student_no: u.student_no, email: u.email, name: u.name, role: u.role };
+const publicUser = (u) =>
+  u && { id: u.id, student_no: u.student_no, email: u.email, name: u.name, role: u.role, office_id: u.office_id ?? null };
 
 function createAuthService(db, { jwtSecret, expiresIn = '8h' } = {}) {
   function signup(body = {}) {
