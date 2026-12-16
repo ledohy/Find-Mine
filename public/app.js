@@ -138,11 +138,23 @@ function itemCard(it) {
     h('a', { href: `#/items/${it.id}` }, '자세히 보기 →'));
 }
 
-async function viewItems() {
-  const { items } = await api('GET', '/api/items');
+// 분류 칩: 누르면 그 분류만 보인다.
+function categoryChips(current, toHash) {
+  return h('div', { class: 'chips' },
+    [['', '전체'], ...state.categories.map((c) => [c, c])].map(([v, t]) =>
+      h('a', { href: toHash(v), class: 'chip' + (v === current ? ' active' : '') }, t)));
+}
+
+async function viewItems(query) {
+  const category = query.get('category') || '';
+  const params = new URLSearchParams();
+  if (category) params.set('category', category);
+  const { items } = await api('GET', `/api/items?${params}`);
+  const toHash = (v) => (v ? `#/items?category=${encodeURIComponent(v)}` : '#/items');
   return h('div', {},
     h('h1', {}, '습득물 찾기'),
     h('p', { class: 'muted' }, '학부사무실에 맡겨진 물건입니다. 내 물건이면 자세히 보기에서 신청하세요.'),
+    categoryChips(category, toHash),
     items.length ? h('div', { class: 'grid' }, items.map(itemCard)) : h('div', { class: 'card empty' }, '보관 중인 습득물이 없습니다.'));
 }
 page(/^\/items$/, viewItems);
