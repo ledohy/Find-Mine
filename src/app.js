@@ -4,6 +4,7 @@ const { AppError, unauthorized, forbidden, badInput } = require('./errors');
 const { todayKST, CATEGORIES } = require('./rules');
 const { createAuthService } = require('./services/auth');
 const { createOfficeService } = require('./services/offices');
+const { createLoginLimiter } = require('./limiter');
 const { createHistoryService } = require('./services/history');
 const { createItemService } = require('./services/items');
 const { createClaimService } = require('./services/claims');
@@ -13,6 +14,7 @@ function createApp({ db, jwtSecret, jwtExpiresIn, today = todayKST } = {}) {
   if (!jwtSecret) throw new Error('jwtSecret이 필요합니다(JWT_SECRET 환경변수).');
   const auth = createAuthService(db, { jwtSecret, expiresIn: jwtExpiresIn });
   const offices = createOfficeService(db);
+  const limiter = createLoginLimiter();
   const history = createHistoryService(db);
   const items = createItemService(db, { today, history });
   const claims = createClaimService(db, { history });
@@ -65,7 +67,18 @@ function createApp({ db, jwtSecret, jwtExpiresIn, today = todayKST } = {}) {
 
   // ---- 인증 ----
   app.get('/api/auth/me', (req, res) => res.json({ user: req.user, today: today(), categories: CATEGORIES }));
-  app.post('/api/auth/login', (req, res) => res.json(auth.login(body(req))));
+  app.post('/api/auth/login', (req, res) => {
+    const key = String(body(req).id || '').trim().toLowerCase();
+    limiter.check(key);
+    try {
+      const result = auth.login(body(req));
+      limiter.reset(key);
+      res.json(result);
+    } catch (e) {
+      if (e.status === 401) limiter.fail(key);
+      throw e;
+    }
+  });
   app.post('/api/auth/signup', (req, res) => res.status(201).json({ user: auth.signup(body(req)) }));
 
   // ---- 사용자 관리(관리자) ----

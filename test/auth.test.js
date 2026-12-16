@@ -80,3 +80,14 @@ test('회원가입 본문에 role을 넣어도 항상 USER로 저장된다', asy
   await signup(t.app, { ...valid, role: 'ADMIN' }).expect(201);
   assert.equal(t.db.prepare('SELECT role FROM users').get().role, 'USER');
 });
+
+test('같은 아이디로 5번 연속 로그인에 실패하면 6번째는 429이고, 다른 아이디는 영향받지 않는다', async () => {
+  const t = setup();
+  await signup(t.app, valid).expect(201);
+  for (let i = 0; i < 5; i++) {
+    await request(t.app).post('/api/auth/login').send({ id: '202219423', password: 'wrong-pass' }).expect(401);
+  }
+  const res = await request(t.app).post('/api/auth/login').send({ id: '202219423', password: 'password123' }).expect(429);
+  assert.equal(res.body.error.code, 'TOO_MANY_ATTEMPTS');
+  await t.student(); // 다른 계정은 정상 로그인
+});
