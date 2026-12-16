@@ -1,0 +1,55 @@
+const { notFound, duplicate } = require('../errors');
+const { check, str, len, optLen } = require('../validate');
+const { isUniqueViolation } = require('../db');
+
+// 전주캠퍼스 대략 범위(지도 좌표 검사용)
+const inCampusArea = (lat, lng) => lat > 35.7 && lat < 36.0 && lng > 127.0 && lng < 127.3;
+
+function createOfficeService(db) {
+  const row = (id) => db.prepare('SELECT * FROM offices WHERE id = ?').get(id);
+
+  function get(id) {
+    const o = row(id);
+    if (!o) throw notFound('사무실');
+    return o;
+  }
+
+  // 사무실 목록. 보관 중인 물품 수를 함께 돌려준다(지도 마커용).
+  function list({ includeInactive = false } = {}) {
+    return db
+      .prepare(`SELECT o.* FROM offices o ${includeInactive ? '' : 'WHERE o.is_active = 1'} ORDER BY o.building, o.name`)
+      .all();
+  }
+
+  function validate(b) {
+    const lat = Number(b.lat);
+    const lng = Number(b.lng);
+    check([
+      ['name', len(b.name, 1, 50), '사무실 이름을 1~50자로 입력하세요.'],
+      ['building', len(b.building, 1, 50), '건물명을 입력하세요.'],
+      ['room', optLen(b.room, 30), '호실은 30자 이하입니다.'],
+      ['lat', Number.isFinite(lat) && inCampusArea(lat, lng), '지도 좌표(위도)가 캠퍼스 범위를 벗어났습니다.'],
+      ['lng', Number.isFinite(lng) && inCampusArea(lat, lng), '지도 좌표(경도)가 캠퍼스 범위를 벗어났습니다.'],
+      ['phone', optLen(b.phone, 30), '전화번호는 30자 이하입니다.'],
+      ['hours', optLen(b.hours, 50), '운영 시간은 50자 이하입니다.'],
+    ]);
+    return { name: str(b.name), building: str(b.building), room: str(b.room), lat, lng, phone: str(b.phone), hours: str(b.hours) || '평일 09:00~18:00' };
+  }
+
+  function create(body) {
+    const v = validate(body);
+    try {
+      const info = db
+        .prepare('INSERT INTO offices (name, building, room, lat, lng, phone, hours) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        .run(v.name, v.building, v.room, v.lat, v.lng, v.phone, v.hours);
+      return row(info.lastInsertRowid);
+    } catch (e) {
+      if (isUniqueViolation(e)) throw duplicate('같은 이름의 사무실이 있습니다.');
+      throw e;
+    }
+  }
+
+  return { get, list, create, validate };
+}
+
+module.exports = { createOfficeService };

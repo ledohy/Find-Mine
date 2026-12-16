@@ -1,10 +1,12 @@
 const express = require('express');
 const { AppError, unauthorized, forbidden, badInput } = require('./errors');
 const { createAuthService } = require('./services/auth');
+const { createOfficeService } = require('./services/offices');
 
 function createApp({ db, jwtSecret, jwtExpiresIn } = {}) {
   if (!jwtSecret) throw new Error('jwtSecret이 필요합니다(JWT_SECRET 환경변수).');
   const auth = createAuthService(db, { jwtSecret, expiresIn: jwtExpiresIn });
+  const offices = createOfficeService(db);
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '20kb' }));
@@ -45,6 +47,11 @@ function createApp({ db, jwtSecret, jwtExpiresIn } = {}) {
   app.get('/api/auth/me', (req, res) => res.json({ user: req.user }));
   app.post('/api/auth/login', (req, res) => res.json(auth.login(body(req))));
   app.post('/api/auth/signup', (req, res) => res.status(201).json({ user: auth.signup(body(req)) }));
+
+  // ---- 학부사무실 ----
+  app.get('/api/offices', login, (_req, res) => res.json({ offices: offices.list() }));
+  app.get('/api/offices/:id', login, (req, res) => res.json({ office: offices.get(id(req)) }));
+  app.post('/api/offices', role('ADMIN'), (req, res) => res.status(201).json({ office: offices.create(body(req)) }));
 
   app.use('/api', (_req, _res, next) => next(new AppError(404, 'NOT_FOUND', '없는 API입니다.')));
 
