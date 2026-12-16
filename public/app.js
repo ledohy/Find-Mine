@@ -182,7 +182,9 @@ function miniMap(lat, lng, label) {
 // 사무실마다 마커를 놓고, 보관 중인 물건 수를 표시한다.
 function officeMap(offices, { category } = {}) {
   return MapKit.draw(h('div', { id: 'map', class: 'map' }), { center: CAMPUS_CENTER }, (m) => {
-    m.fit(offices.map((o) => [o.lat, o.lng]));
+    // 익산 특성화캠퍼스까지 한 화면에 넣으면 너무 작아지므로 전주캠퍼스 사무실에 맞춘다(없으면 전체).
+    const near = offices.filter((o) => Math.abs(o.lat - CAMPUS_CENTER[0]) < 0.03 && Math.abs(o.lng - CAMPUS_CENTER[1]) < 0.03);
+    m.fit((near.length ? near : offices).map((o) => [o.lat, o.lng]));
     for (const o of offices) {
       const n = category ? (o.categories[category] || 0) : o.stored_count;
       m.countPin({ lat: o.lat, lng: o.lng, n, title: o.name, popup: officePopup(o) });
@@ -222,7 +224,7 @@ async function viewItems(query) {
     categoryChips(category, toHash),
     viewTabs(query),
     query.get('view') === 'map'
-      ? [officeMap(offices, { category }), h('p', { class: 'muted' }, '숫자는 사무실에 보관 중인 물건 수입니다. 마커를 누르면 분류별 개수를 볼 수 있습니다.')]
+      ? [officeMap(offices, { category }), h('p', { class: 'muted' }, '숫자는 사무실에 보관 중인 물건 수입니다. 마커를 누르면 분류별 개수를 볼 수 있습니다. 익산 특성화캠퍼스는 지도를 축소하면 보입니다.')]
       : items.length
         ? [h('p', { class: 'muted' }, `보관 중인 습득물 ${items.length}건${items.length === PAGE ? ' 이상' : ''}`),
           moreList(params, items)]
