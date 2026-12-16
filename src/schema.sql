@@ -47,3 +47,19 @@ CREATE TABLE IF NOT EXISTS items (
 );
 CREATE INDEX IF NOT EXISTS idx_items_status ON items(status, category);
 CREATE INDEX IF NOT EXISTS idx_items_office ON items(office_id, status);
+
+-- 상태 변경 이력: 물품·소유 신청·분실 신고의 모든 상태 변경을 같은 트랜잭션에서 기록한다.
+-- cause_id: 다른 변경 때문에 함께 바뀐 경우(자동 거절 등) 원인 이력 ID
+CREATE TABLE IF NOT EXISTS history (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  entity_type TEXT    NOT NULL CHECK (entity_type IN ('ITEM', 'CLAIM', 'REPORT')),
+  entity_id   INTEGER NOT NULL,
+  action      TEXT    NOT NULL,
+  from_status TEXT,
+  to_status   TEXT    NOT NULL,
+  actor_id    INTEGER NOT NULL REFERENCES users(id),
+  reason      TEXT,
+  cause_id    INTEGER REFERENCES history(id),
+  created_at  TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+CREATE INDEX IF NOT EXISTS idx_history_entity ON history(entity_type, entity_id);
