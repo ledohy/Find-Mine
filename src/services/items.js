@@ -121,12 +121,19 @@ function createItemService(db, { today, history }) {
   }
 
   // 사무실 담당자 화면: 내 사무실의 물품(상태별). 관리자는 사무실을 지정해 볼 수 있다.
-  function officeQueue(user, { status, office_id } = {}) {
+  function officeQueue(user, { status, office_id, older_than } = {}) {
     const officeId = user.role === 'STAFF' ? user.office_id : Number(office_id) || null;
     const cond = [];
     const params = [];
     if (officeId) { cond.push('i.office_id = ?'); params.push(officeId); }
     if (status) { cond.push('i.status = ?'); params.push(status); }
+    // 보관 기한 점검: 습득일이 N일 이상 지난 물품(폐기 후보)
+    if (older_than) {
+      const days = Math.max(0, Number(older_than) || 0);
+      const limit = new Date(Date.parse(today() + 'T00:00:00Z') - days * 86400000).toISOString().slice(0, 10);
+      cond.push('i.found_at <= ?');
+      params.push(limit);
+    }
     const where = cond.length ? 'WHERE ' + cond.join(' AND ') : '';
     return db
       .prepare(

@@ -91,3 +91,12 @@ test('정렬: 기본은 최근 습득순, sort=old면 오래된 순', async () =
   assert.deepEqual((await c.s.get('/api/items')).body.items.map((i) => i.id), [b, a]);
   assert.deepEqual((await c.s.get('/api/items?sort=old')).body.items.map((i) => i.id), [a, b]);
 });
+
+test('보관 기한 점검: older_than=N이면 습득 후 N일 이상 지난 물품만', async () => {
+  const c = await ctx();
+  await c.storedItem(c.engStaff, c.eng, { found_at: '2026-06-01' });
+  await c.storedItem(c.engStaff, c.eng, { found_at: '2026-12-10' });
+  const res = await c.engStaff.get('/api/office/items?status=STORED&older_than=180').expect(200);
+  assert.equal(res.body.items.length, 1);
+  assert.equal(res.body.items[0].found_at, '2026-06-01');
+});
