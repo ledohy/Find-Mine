@@ -1,4 +1,5 @@
 const express = require('express');
+const { AppError } = require('./errors');
 
 function createApp() {
   const app = express();
@@ -6,6 +7,20 @@ function createApp() {
   app.use(express.json({ limit: '20kb' }));
 
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
+
+  app.use('/api', (_req, _res, next) => next(new AppError(404, 'NOT_FOUND', '없는 API입니다.')));
+
+  // 오류 처리: AppError는 해당 상태 코드로, 그 밖의 오류는 500으로 응답한다.
+  // eslint-disable-next-line no-unused-vars
+  app.use((err, _req, res, _next) => {
+    if (err instanceof AppError) {
+      const error = { code: err.code, message: err.message };
+      if (err.fields) error.fields = err.fields;
+      return res.status(err.status).json({ error });
+    }
+    console.error(err);
+    res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: '서버 오류가 발생했습니다. 변경 사항은 저장되지 않았습니다.' } });
+  });
 
   return app;
 }
