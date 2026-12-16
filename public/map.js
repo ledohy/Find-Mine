@@ -75,7 +75,16 @@ const MapKit = (() => {
         map.__openPopup = overlay;
       });
     },
-    label() {},
+    // 기본 마커 + 위에 이름표(상세 화면의 보관 위치)
+    label(map, { lat, lng, text }) {
+      const k = kakao.maps;
+      const pos = new k.LatLng(lat, lng);
+      new k.Marker({ map, position: pos, title: text });
+      const tag = document.createElement('div');
+      tag.className = 'ktag';
+      tag.textContent = text;
+      new k.CustomOverlay({ map, position: pos, content: tag, yAnchor: 2.6 });
+    },
     dot() {},
     onPick() {},
   };
