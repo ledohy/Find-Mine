@@ -36,6 +36,7 @@
 |---|---|---|---|
 | GET | `/api/offices` | 로그인 | 운영 중 사무실 + `stored_count`, 분류별 `categories`(관리자는 `?all=1`) |
 | GET | `/api/offices/:id` | 로그인 | 사무실 하나 |
+| GET | `/api/departments?q=` | 로그인 | 학과 목록(단과대학·캠퍼스·담당 사무실). `q`는 학과명·단과대학 검색 |
 | POST | `/api/offices` | ADMIN | `{ name, building, room, lat, lng, phone, hours }` |
 | PATCH | `/api/offices/:id` | ADMIN | 수정 |
 | POST | `/api/offices/:id/deactivate` · `/activate` | ADMIN | 운영 중지(처리 중 물품 있으면 409)·재개 |
