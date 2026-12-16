@@ -64,7 +64,18 @@ function createClaimService(db, { history }) {
     });
   }
 
-  return { load, detail, create };
+  // ---- 내 신청 (학생) ----
+  function listMine(user) {
+    return db
+      .prepare(
+        `SELECT c.*, i.title AS item_title, i.status AS item_status, o.name AS office_name, o.building AS office_building
+         FROM claims c JOIN items i ON i.id = c.item_id JOIN offices o ON o.id = i.office_id
+         WHERE c.user_id = ? ORDER BY c.id DESC`
+      )
+      .all(user.id);
+  }
+
+  return { load, detail, create, listMine };
 }
 
 module.exports = { createClaimService };
