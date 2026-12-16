@@ -80,3 +80,11 @@ test('다른 사람의 분실 신고나 종료된 신고는 소유 신청에 연
     .send({ proof_text: '노란 별 스티커가 있어요', contact: '010', lost_report_id: leeReport }).expect(400);
   assert.ok(res.body.error.fields.lost_report_id);
 });
+
+test('내 분실 신고 목록에 지금 추천되는 습득물 수가 붙는다', async () => {
+  const c = await ctx();
+  await c.kim.post('/api/reports').send(report()).expect(201);
+  assert.equal((await c.kim.get('/api/reports/me')).body.reports[0].match_count, 0);
+  await c.storedItem(c.staff, c.eng, { found_at: '2026-12-15' });
+  assert.equal((await c.kim.get('/api/reports/me')).body.reports[0].match_count, 1);
+});

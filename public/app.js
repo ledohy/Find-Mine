@@ -417,7 +417,8 @@ async function viewReports() {
   });
   const rows = reports.map((r) => h('tr', {},
     h('td', {}, h('a', { href: `#/reports/${r.id}` }, r.title)),
-    h('td', {}, r.category), h('td', {}, r.lost_at), h('td', {}, r.lost_place), h('td', {}, reportBadge(r.status))));
+    h('td', {}, r.category), h('td', {}, r.lost_at), h('td', {}, r.lost_place),
+    h('td', {}, reportBadge(r.status), r.match_count ? h('div', {}, h('a', { href: `#/reports/${r.id}`, class: 'hint' }, `비슷한 물건 ${r.match_count}건 →`)) : null)));
   return h('div', {}, h('h1', {}, '분실 신고'),
     h('p', { class: 'muted' }, '언제, 어디서, 무엇을 잃어버렸는지 남겨 두면 비슷한 습득물을 찾아 드립니다.'),
     h('div', { class: 'grid' }, h('div', { class: 'card' }, h('h2', { style: 'margin-top:0' }, '새 분실 신고'), form),

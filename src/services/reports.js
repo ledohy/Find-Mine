@@ -39,8 +39,12 @@ function createReportService(db, { today, history }) {
     });
   }
 
+  // 내 신고 목록. 찾는 중인 신고에는 지금 추천되는 습득물 수를 붙인다.
   function listMine(user) {
-    return db.prepare('SELECT * FROM lost_reports WHERE user_id = ? ORDER BY id DESC').all(user.id);
+    return db
+      .prepare('SELECT * FROM lost_reports WHERE user_id = ? ORDER BY id DESC')
+      .all(user.id)
+      .map((r) => ({ ...r, match_count: r.status === 'OPEN' ? matches(user, r.id).length : 0 }));
   }
 
   function get(user, id) {
