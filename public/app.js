@@ -167,6 +167,18 @@ function officePopup(o) {
 }
 const CAMPUS_CENTER = [35.8465, 127.1310]; // 전북대 전주캠퍼스
 
+// 한 지점만 보여 주는 작은 지도(상세 화면의 보관 위치)
+function miniMap(lat, lng, label) {
+  const box = h('div', { class: 'map mini' });
+  setTimeout(() => {
+    if (!window.L || lat == null) return;
+    const map = L.map(box, { scrollWheelZoom: false }).setView([lat, lng], 17);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+    L.marker([lat, lng], { title: label }).addTo(map).bindTooltip(label, { permanent: true, direction: 'top' });
+  }, 0);
+  return box;
+}
+
 // 사무실마다 마커를 놓고, 보관 중인 물건 수를 표시한다.
 function officeMap(offices, { category } = {}) {
   const box = h('div', { id: 'map', class: 'map' });
@@ -247,7 +259,8 @@ async function viewItemDetail(_q, id) {
         h('h2', { style: 'margin-top:0' }, '보관 장소'),
         h('p', {}, h('b', {}, item.office_name)),
         h('p', { class: 'muted' }, `${item.office_building} ${item.office_room || ''}`),
-        h('p', { class: 'muted' }, `☎ ${item.office_phone || '-'} · ${item.office_hours}`)),
+        h('p', { class: 'muted' }, `☎ ${item.office_phone || '-'} · ${item.office_hours}`),
+        miniMap(item.lat, item.lng, item.office_name)),
       item.status === 'STORED' && isRole('USER') ? await claimForm(item) : null));
 }
 

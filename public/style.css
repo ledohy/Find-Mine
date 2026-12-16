@@ -73,3 +73,4 @@ form.search input { flex:1; min-width:200px; }
   .compare { grid-template-columns:1fr; min-width:180px; }
   th, td { padding:8px; }
 }
+.map.mini { height:220px; margin-top:8px; }
