@@ -169,7 +169,22 @@ function createClaimService(db, { history }) {
     });
   }
 
-  return { load, detail, create, listMine, cancel, update, listForStaff, get, approve };
+  // ---- 거절 (담당자, 사유 필수) ----
+  function reject(user, id, reason) {
+    return transaction(db, () => {
+      const c = load(id);
+      requireManager(user, c);
+      check([['reason', len(reason, 2, 200), '거절 사유를 2~200자로 입력하세요.']]);
+      requireState(c, 'REJECT');
+      history.change('CLAIM', c, 'REJECTED', user.id, 'REJECT', {
+        reason: str(reason),
+        extra: { reject_reason: str(reason), decided_by: user.id, decided_at: new Date().toISOString() },
+      });
+      return detail(id);
+    });
+  }
+
+  return { load, detail, create, listMine, cancel, update, listForStaff, get, approve, reject };
 }
 
 module.exports = { createClaimService };
