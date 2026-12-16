@@ -199,6 +199,11 @@ function createClaimService(db, { history }) {
       requireState(c, 'COMPLETE');
       const causeId = history.change('CLAIM', c, 'COMPLETED', user.id, 'COMPLETE');
       moveItem(item, 'RETURNED', user.id, 'RETURN', { causeId });
+      // 연결된 분실 신고가 진행 중이면 해결 처리
+      if (c.lost_report_id) {
+        const rep = db.prepare('SELECT * FROM lost_reports WHERE id = ?').get(c.lost_report_id);
+        if (rep && rep.status === 'OPEN') history.change('REPORT', rep, 'RESOLVED', user.id, 'RESOLVE', { causeId });
+      }
       return detail(id);
     });
   }
