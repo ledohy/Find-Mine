@@ -145,7 +145,36 @@ function categoryChips(current, toHash) {
       h('a', { href: toHash(v), class: 'chip' + (v === current ? ' active' : '') }, t)));
 }
 
-// 현재 검색 조건을 유지한 채 한 값만 바꾼 주소를 만든다.
+// ---------- 지도 보기 ----------
+// 팝업: 사무실 정보와 분류별 개수, 그 사무실 물건만 목록으로 보기 링크
+function officePopup(o) {
+  const cats = Object.entries(o.categories || {});
+  return h('div', { class: 'popup' },
+    h('b', {}, o.name), h('div', { class: 'muted' }, `${o.building} ${o.room} · ☎ ${o.phone || '-'}`),
+    h('div', { class: 'muted' }, o.hours),
+    cats.length ? h('ul', {}, cats.map(([c, n]) => h('li', {}, `${c} ${n}개`))) : h('p', {}, '보관 중인 물건이 없습니다.'),
+    h('a', { href: `#/items?office_id=${o.id}` }, `목록으로 보기 (${o.stored_count}개) →`));
+}
+const CAMPUS_CENTER = [35.8465, 127.1310]; // 전북대 전주캠퍼스
+
+// 사무실마다 마커를 놓고, 보관 중인 물건 수를 표시한다.
+function officeMap(offices, { category } = {}) {
+  const box = h('div', { id: 'map', class: 'map' });
+  // 요소가 화면에 붙은 뒤에 지도를 그린다.
+  setTimeout(() => {
+    if (!window.L) { box.replaceChildren(h('div', { class: 'empty' }, '지도를 불러오지 못했습니다.')); return; }
+    const map = L.map(box).setView(CAMPUS_CENTER, 16);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '&copy; OpenStreetMap contributors',
+    }).addTo(map);
+    for (const o of offices) {
+      const n = category ? (o.categories[category] || 0) : o.stored_count;
+      const icon = L.divIcon({ className: 'pin' + (n ? '' : ' zero'), html: `<span>${n}</span>`, iconSize: [34, 34] });
+      L.marker([o.lat, o.lng], { icon, title: o.name }).addTo(map).bindPopup(officePopup(o));
+    }
+  }, 0);
+  return box;
+}
 function withParam(query, key, value) {
   const q = new URLSearchParams(query);
   if (value) q.set(key, value); else q.delete(key);
@@ -176,7 +205,18 @@ async function viewItems(query) {
     h('p', { class: 'muted' }, '학부사무실에 맡겨진 물건입니다. 내 물건이면 자세히 보기에서 신청하세요.'),
     search,
     categoryChips(category, toHash),
-    items.length ? h('div', { class: 'grid' }, items.map(itemCard)) : h('div', { class: 'card empty' }, '보관 중인 습득물이 없습니다.'));
+    viewTabs(query),
+    query.get('view') === 'map'
+      ? [officeMap(offices, { category }), h('p', { class: 'muted' }, '숫자는 사무실에 보관 중인 물건 수입니다. 마커를 누르면 분류별 개수를 볼 수 있습니다.')]
+      : items.length ? h('div', { class: 'grid' }, items.map(itemCard)) : h('div', { class: 'card empty' }, '조건에 맞는 습득물이 없습니다.'));
+}
+
+// 목록으로 보기 / 지도로 보기 탭
+function viewTabs(query) {
+  const cur = query.get('view') === 'map' ? 'map' : 'list';
+  return h('div', { class: 'tabs' },
+    h('a', { href: withParam(query, 'view', ''), class: cur === 'list' ? 'active' : null }, '☰ 목록으로 보기'),
+    h('a', { href: withParam(query, 'view', 'map'), class: cur === 'map' ? 'active' : null }, '🗺 지도로 보기'));
 }
 page(/^\/items$/, viewItems);
 
