@@ -356,6 +356,30 @@ async function viewReports() {
 }
 page(/^\/reports$/, viewReports);
 
+async function viewReport(_q, id) {
+  const [{ report: r, history }, { items }] = await Promise.all([
+    api('GET', `/api/reports/${id}`), api('GET', `/api/reports/${id}/matches`),
+  ]);
+  return h('div', {},
+    h('p', {}, h('a', { href: '#/reports' }, '← 분실 신고')),
+    h('h1', {}, r.title, ' ', reportBadge(r.status)),
+    h('div', { class: 'card' },
+      h('p', {}, h('b', {}, '언제 '), r.lost_at, ' · ', h('b', {}, '어디서 '), r.lost_place, ' · ', h('b', {}, '분류 '), r.category),
+      r.description ? h('p', {}, r.description) : null,
+      r.status === 'OPEN' ? h('div', { class: 'actions' },
+        action('찾았어요 / 그만 찾기', async () => {
+          if (!window.confirm('분실 신고를 종료할까요?')) return;
+          await api('POST', `/api/reports/${r.id}/close`, {}); flash('종료했습니다.'); route();
+        }, 'secondary')) : null),
+    r.status === 'OPEN' ? [
+      h('h2', {}, `비슷한 습득물 ${items.length}건`),
+      h('p', { class: 'muted' }, '같은 분류에서 잃어버린 날 이후 30일 안에 들어온 물건입니다. 내 물건이면 신청하세요.'),
+      items.length ? h('div', { class: 'grid' }, items.map(itemCard)) : h('div', { class: 'card empty' }, '아직 비슷한 습득물이 없습니다. 새 물건이 들어오면 다시 확인해 주세요.'),
+    ] : null,
+    h('h2', {}, '이력'), historyTable(history));
+}
+page(/^\/reports\/(\d+)$/, viewReport);
+
 // ---------- 라우터 ----------
 const routes = [];
 const page = (pattern, view) => routes.push([pattern, view]);
