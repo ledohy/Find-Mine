@@ -74,7 +74,20 @@ function createItemService(db, { today, history }) {
     });
   }
 
-  return { load, deposit, canManage, register };
+  // 담당자 접수: 습득자가 실제로 물건을 가져오면 DEPOSIT_REQUESTED → STORED (목록에 공개)
+  function receive(user, id, body = {}) {
+    return transaction(db, () => {
+      const it = load(id);
+      requireManager(user, it);
+      check([['secret_note', optLen(body.secret_note, 500), '비공개 특징은 500자 이하입니다.']]);
+      if (it.status !== 'DEPOSIT_REQUESTED') throw invalidState('접수 대기 중인 물품만 접수할 수 있습니다.');
+      const extra = body.secret_note !== undefined ? { secret_note: str(body.secret_note) } : {};
+      history.change('ITEM', it, 'STORED', user.id, 'RECEIVE', { extra });
+      return row(id);
+    });
+  }
+
+  return { load, deposit, canManage, register, receive };
 }
 
 module.exports = { createItemService };
