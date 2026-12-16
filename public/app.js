@@ -1,5 +1,5 @@
 'use strict';
-// JBNU 분실물 찾기 — 화면(단일 페이지). 권한·상태 규칙의 최종 검사는 서버가 한다.
+// Find Mine(전북대 분실물 찾기) — 화면(단일 페이지). 권한·상태 규칙의 최종 검사는 서버가 한다.
 
 const TOKEN_KEY = 'jbnu-lost-token';
 const state = { user: null, today: null, categories: [] };

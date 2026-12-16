@@ -11,4 +11,4 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
 const db = openDb(process.env.DB_PATH || './data/app.db');
 const app = createApp({ db, jwtSecret: process.env.JWT_SECRET, jwtExpiresIn: process.env.JWT_EXPIRES_IN || '8h', log: process.env.LOG_REQUESTS !== 'false' });
 
-app.listen(port, host, () => console.log(`JBNU 분실물 찾기 실행 중: http://${host}:${port}`));
+app.listen(port, host, () => console.log(`Find Mine 실행 중: http://${host}:${port}`));

@@ -28,7 +28,7 @@ test('경로의 ID가 숫자가 아니면 400', async () => {
 test('화면(index.html)과 지도 라이브러리를 같은 서버에서 제공한다', async () => {
   const t = setup();
   const html = await request(t.app).get('/').expect(200);
-  assert.match(html.text, /JBNU 분실물 찾기/);
+  assert.match(html.text, /Find Mine/);
   await request(t.app).get('/vendor/leaflet/leaflet.js').expect(200);
 });
 

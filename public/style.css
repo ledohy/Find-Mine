@@ -90,3 +90,5 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 }
 .skip { position:absolute; left:-999px; top:0; background:#fff; padding:8px; z-index:2000; }
 .skip:focus { left:8px; }
+.brand small { font-size:.7em; font-weight:500; color:#6b7280; margin-left:4px; }
+@media (max-width: 640px) { .brand small { display:none; } }
