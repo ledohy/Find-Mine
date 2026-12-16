@@ -213,19 +213,20 @@ function withParam(query, key, value) {
 async function viewItems(query) {
   const category = query.get('category') || '';
   const params = new URLSearchParams();
-  for (const k of ['category', 'q', 'office_id']) if (query.get(k)) params.set(k, query.get(k));
+  for (const k of ['category', 'q', 'office_id', 'sort']) if (query.get(k)) params.set(k, query.get(k));
   const [{ items }, { offices }] = await Promise.all([api('GET', `/api/items?${params}`), api('GET', '/api/offices')]);
   const toHash = (v) => withParam(query, 'category', v);
   const search = h('form', { class: 'search' },
     h('input', { name: 'q', placeholder: '물품명·설명·습득 장소 검색', value: query.get('q') || '' }),
     h('select', { name: 'office_id' }, h('option', { value: '' }, '모든 사무실'),
       offices.map((o) => h('option', { value: o.id, selected: String(o.id) === query.get('office_id') }, `${o.name} (${o.stored_count})`))),
+    h('select', { name: 'sort' }, h('option', { value: '' }, '최근 습득순'), h('option', { value: 'old', selected: query.get('sort') === 'old' }, '오래된 순')),
     h('button', { type: 'submit' }, '검색'));
   search.addEventListener('submit', (e) => {
     e.preventDefault();
     const d = new FormData(search);
-    let q = new URLSearchParams(query);
-    for (const k of ['q', 'office_id']) { if (d.get(k)) q.set(k, d.get(k)); else q.delete(k); }
+    const q = new URLSearchParams(query);
+    for (const k of ['q', 'office_id', 'sort']) { if (d.get(k)) q.set(k, d.get(k)); else q.delete(k); }
     location.hash = `#/items${q.toString() ? '?' + q : ''}`;
   });
   return h('div', {},

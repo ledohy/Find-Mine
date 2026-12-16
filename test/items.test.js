@@ -83,3 +83,11 @@ test('신청 기록이 있는 물품은 삭제되지 않고(409), 없는 물품�
   await c.engStaff.delete(`/api/items/${fresh}`).expect(204);
   assert.equal(c.count('SELECT COUNT(*) n FROM items WHERE id = ?', fresh), 0);
 });
+
+test('정렬: 기본은 최근 습득순, sort=old면 오래된 순', async () => {
+  const c = await ctx();
+  const a = await c.storedItem(c.engStaff, c.eng, { found_at: '2026-12-01' });
+  const b = await c.storedItem(c.engStaff, c.eng, { found_at: '2026-12-10' });
+  assert.deepEqual((await c.s.get('/api/items')).body.items.map((i) => i.id), [b, a]);
+  assert.deepEqual((await c.s.get('/api/items?sort=old')).body.items.map((i) => i.id), [a, b]);
+});

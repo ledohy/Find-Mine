@@ -146,7 +146,7 @@ function createItemService(db, { today, history }) {
   }
 
   // 공개 목록: 보관 중(STORED)인 물품만. 분류·사무실·검색어로 거른다.
-  function list(user, { category, office_id, q } = {}) {
+  function list(user, { category, office_id, q, sort } = {}) {
     const cond = [`i.status = 'STORED'`];
     const params = [];
     if (category) { cond.push('i.category = ?'); params.push(String(category)); }
@@ -160,7 +160,7 @@ function createItemService(db, { today, history }) {
       .prepare(
         `SELECT i.*, o.name AS office_name, o.building AS office_building
          FROM items i JOIN offices o ON o.id = i.office_id
-         WHERE ${cond.join(' AND ')} ORDER BY i.found_at DESC, i.id DESC`
+         WHERE ${cond.join(' AND ')} ORDER BY ${sort === 'old' ? 'i.found_at ASC, i.id ASC' : 'i.found_at DESC, i.id DESC'}`
       )
       .all(...params)
       .map((it) => forViewer(it, user));
