@@ -5,6 +5,10 @@ const TOKEN_KEY = 'jbnu-lost-token';
 const state = { user: null, today: null, categories: [] };
 const $view = document.getElementById('view');
 
+// 화면 등록표: page(경로 정규식, 화면 함수). 각 화면 정의 바로 아래에서 등록하므로 맨 위에 둔다.
+const routes = [];
+const page = (pattern, view) => routes.push([pattern, view]);
+
 // ---------- 유틸 ----------
 // h('div', { class: 'x', onclick: fn }, 자식...) 으로 요소를 만든다. 문자열은 텍스트로 넣어 XSS를 막는다.
 function h(tag, attrs = {}, ...children) {
@@ -609,8 +613,6 @@ async function viewAdminUsers(query) {
 page(/^\/admin\/users$/, viewAdminUsers);
 
 // ---------- 라우터 ----------
-const routes = [];
-const page = (pattern, view) => routes.push([pattern, view]);
 
 async function route() {
   const [path, qs] = (location.hash.slice(1) || '/').split('?');
