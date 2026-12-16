@@ -2,7 +2,7 @@
 module.exports = {
   apps: [
     {
-      name: 'jbnu-lost-found',
+      name: 'find-mine',
       script: 'src/server.js',
       node_args: '--disable-warning=ExperimentalWarning',
       instances: 1, // SQLite 단일 파일이므로 프로세스 하나로 운영

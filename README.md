@@ -77,7 +77,7 @@ docs/             API·ERD·상태 전이·배포·시연 문서
 
 ```bash
 git clone <저장소 주소>
-cd jbnu-lost-found
+cd Find-Mine
 npm install
 cp .env.example .env      # JWT_SECRET, ADMIN_PASSWORD, SEED_PASSWORD 반드시 변경
 npm run db:seed           # 스키마 + 관리자 + 사무실 8곳 + 시연 계정 + 습득물 12개

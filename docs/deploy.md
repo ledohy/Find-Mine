@@ -9,7 +9,7 @@
    ```
 3. 코드 받기와 설치
    ```bash
-   git clone <저장소 주소> && cd jbnu-lost-found
+   git clone https://github.com/ledohy/Find-Mine.git && cd Find-Mine
    npm ci --omit=dev
    ```
 4. 환경변수(서버에만 두고 저장소에 올리지 않음)
@@ -27,8 +27,8 @@
    ```
 7. JCloud 콘솔의 포트 포워딩(보안 그룹)에서 외부 포트를 `.env`의 `PORT`로 연결하고,
    다른 컴퓨터 브라우저에서 `http://<외부 주소>:<외부 포트>` 접속을 확인합니다.
-8. 업데이트: `git pull && npm ci --omit=dev && pm2 restart jbnu-lost-found`
-9. 로그 확인: `pm2 logs jbnu-lost-found` (요청 로그: 시각 메서드 경로 상태 처리시간)
+8. 업데이트: `git pull && npm ci --omit=dev && pm2 restart find-mine`
+9. 로그 확인: `pm2 logs find-mine` (요청 로그: 시각 메서드 경로 상태 처리시간)
 
 ## 백업
 
