@@ -62,7 +62,9 @@ function createApp({ db, jwtSecret, jwtExpiresIn, today = todayKST } = {}) {
   );
 
   // ---- 학부사무실 ----
-  app.get('/api/offices', login, (_req, res) => res.json({ offices: offices.list() }));
+  app.get('/api/offices', login, (req, res) =>
+    res.json({ offices: offices.list({ includeInactive: req.user.role === 'ADMIN' && req.query.all === '1' }) })
+  );
   app.get('/api/offices/:id', login, (req, res) => res.json({ office: offices.get(id(req)) }));
   app.post('/api/offices', role('ADMIN'), (req, res) => res.status(201).json({ office: offices.create(body(req)) }));
   app.patch('/api/offices/:id', role('ADMIN'), (req, res) => res.json({ office: offices.update(id(req), body(req)) }));

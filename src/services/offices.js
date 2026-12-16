@@ -16,9 +16,20 @@ function createOfficeService(db) {
 
   // 사무실 목록. 보관 중인 물품 수를 함께 돌려준다(지도 마커용).
   function list({ includeInactive = false } = {}) {
-    return db
-      .prepare(`SELECT o.* FROM offices o ${includeInactive ? '' : 'WHERE o.is_active = 1'} ORDER BY o.building, o.name`)
+    const offices = db
+      .prepare(
+        `SELECT o.*, (SELECT COUNT(*) FROM items i WHERE i.office_id = o.id AND i.status = 'STORED') AS stored_count
+         FROM offices o ${includeInactive ? '' : 'WHERE o.is_active = 1'} ORDER BY o.building, o.name`
+      )
       .all();
+    // 사무실별 분류 개수(지도 팝업용)
+    const byCat = db
+      .prepare(`SELECT office_id, category, COUNT(*) AS n FROM items WHERE status = 'STORED' GROUP BY office_id, category`)
+      .all();
+    for (const o of offices) {
+      o.categories = Object.fromEntries(byCat.filter((r) => r.office_id === o.id).map((r) => [r.category, r.n]));
+    }
+    return offices;
   }
 
   function validate(b) {

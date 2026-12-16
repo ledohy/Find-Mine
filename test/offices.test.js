@@ -67,3 +67,16 @@ test('처리 중인 물품이 있는 사무실은 운영 중지할 수 없고, �
   assert.equal((await s.get('/api/offices').expect(200)).body.offices.length, 0);
   await s.post('/api/items/deposits').send(t.itemBody(o)).expect(400); // 운영 중지된 사무실에는 맡길 수 없음
 });
+
+test('사무실 목록에 보관 중 물품 수와 분류별 개수가 함께 온다(지도 표시용)', async () => {
+  const t = setup();
+  const o = t.office();
+  const st = await t.staff(o);
+  await t.storedItem(st, o, { category: '우산' });
+  await t.storedItem(st, o, { category: '우산' });
+  await t.storedItem(st, o, { category: '가방' });
+  const s = await t.student();
+  const [office] = (await s.get('/api/offices').expect(200)).body.offices;
+  assert.equal(office.stored_count, 3);
+  assert.deepEqual(office.categories, { 우산: 2, 가방: 1 });
+});
