@@ -720,16 +720,30 @@ function viewMe() {
 page(/^\/me$/, viewMe);
 
 // ---------- 사무실 안내 ----------
-async function viewOffices() {
-  const { offices } = await api('GET', '/api/offices');
-  const rows = offices.map((o) => h('tr', {},
-    h('td', {}, h('b', {}, o.name), h('div', { class: 'muted' }, `${o.building} ${o.room}`)),
+async function viewOffices(query) {
+  const [{ offices }, { departments }] = await Promise.all([api('GET', '/api/offices'), api('GET', '/api/departments')]);
+  const q = (query.get('q') || '').trim();
+  const deptOf = (id) => departments.filter((d) => d.office_id === id).map((d) => d.name);
+  // 학과 이름으로 검색하면 그 학과를 맡는 사무실만 보여 준다.
+  const shown = q ? offices.filter((o) => o.name.includes(q) || deptOf(o.id).some((n) => n.includes(q))) : offices;
+  const search = h('form', { class: 'search' },
+    h('input', { name: 'q', value: q, placeholder: '학과 또는 사무실 이름 (예: 컴퓨터인공지능학부)' }), h('button', { type: 'submit' }, '찾기'));
+  search.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = new FormData(search).get('q').trim();
+    location.hash = v ? `#/offices?q=${encodeURIComponent(v)}` : '#/offices';
+  });
+  const noOffice = departments.filter((d) => !d.office_id).map((d) => d.name);
+  const rows = shown.map((o) => h('tr', {},
+    h('td', {}, h('b', {}, o.name), h('div', { class: 'muted' }, `${o.building} ${o.room}`),
+      deptOf(o.id).length ? h('div', { class: 'depts' }, deptOf(o.id).join(' · ')) : null),
     h('td', {}, o.hours), h('td', {}, o.phone || '-'),
     h('td', {}, h('a', { href: `#/items?office_id=${o.id}` }, `${o.stored_count}개 보기`))));
   return h('div', {}, h('h1', {}, '학부사무실 안내'),
     h('p', { class: 'muted' }, '주운 물건은 학과와 상관없이 가까운 사무실에 맡기면 됩니다.'),
-    officeMap(offices), h('h2', {}, '사무실 목록'),
-    table(['사무실', '운영 시간', '연락처', '보관 중'], rows, '운영 중인 사무실이 없습니다.'));
+    officeMap(shown), h('h2', {}, '사무실 목록'), search,
+    table(['사무실 · 담당 학과', '운영 시간', '연락처', '보관 중'], rows, q ? '그 이름의 학과나 사무실이 없습니다.' : '운영 중인 사무실이 없습니다.'),
+    noOffice.length ? h('p', { class: 'muted' }, `단과대학 사무실이 없는 학과(${noOffice.join(', ')})는 가까운 사무실 아무 곳에 맡기면 됩니다.`) : null);
 }
 page(/^\/offices$/, viewOffices);
 
