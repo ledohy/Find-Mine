@@ -166,7 +166,22 @@ function createItemService(db, { today, history }) {
       .map((it) => forViewer(it, user));
   }
 
-  return { load, deposit, canManage, register, receive, rejectDeposit, cancelDeposit, myDeposits, officeQueue, list };
+  // 상세: 보관 중이면 누구나, 그 외 상태는 관리 담당자와 습득자 본인만 볼 수 있다(그 외에는 존재를 숨기고 404).
+  function get(user, id) {
+    const it = db
+      .prepare(
+        `SELECT i.*, o.name AS office_name, o.building AS office_building, o.room AS office_room,
+                o.phone AS office_phone, o.hours AS office_hours, o.lat, o.lng
+         FROM items i JOIN offices o ON o.id = i.office_id WHERE i.id = ?`
+      )
+      .get(id);
+    if (!it) throw notFound('물품');
+    const visible = it.status === 'STORED' || canManage(user, it.office_id) || it.finder_id === user.id;
+    if (!visible) throw notFound('물품');
+    return forViewer(it, user);
+  }
+
+  return { load, deposit, canManage, register, receive, rejectDeposit, cancelDeposit, myDeposits, officeQueue, list, get };
 }
 
 module.exports = { createItemService };
