@@ -63,3 +63,22 @@ CREATE TABLE IF NOT EXISTS history (
   created_at  TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 CREATE INDEX IF NOT EXISTS idx_history_entity ON history(entity_type, entity_id);
+
+-- 소유 신청: "내 물건이에요". 신청자가 적은 특징(proof_text)을 담당자가 secret_note와 대조한다.
+CREATE TABLE IF NOT EXISTS claims (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  item_id       INTEGER NOT NULL REFERENCES items(id),
+  user_id       INTEGER NOT NULL REFERENCES users(id),
+  proof_text    TEXT    NOT NULL,
+  contact       TEXT    NOT NULL,
+  status        TEXT    NOT NULL DEFAULT 'REQUESTED'
+                CHECK (status IN ('REQUESTED','APPROVED','COMPLETED','REJECTED','CANCELED')),
+  reject_reason TEXT,
+  decided_by    INTEGER REFERENCES users(id),
+  decided_at    TEXT,
+  created_at    TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  updated_at    TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+CREATE INDEX IF NOT EXISTS idx_claims_item ON claims(item_id, status);
+-- 같은 학생이 같은 물품에 진행 중(REQUESTED·APPROVED)인 신청을 둘 이상 가질 수 없다(최종 방어선).
+CREATE UNIQUE INDEX IF NOT EXISTS uq_claims_active ON claims(item_id, user_id) WHERE status IN ('REQUESTED', 'APPROVED');
