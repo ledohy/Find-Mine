@@ -45,6 +45,13 @@ function createClaimService(db, { history }) {
       if (!item || item.status !== 'STORED') throw notFound('보관 중인 물품');
       if (item.finder_id === user.id) throw forbidden('본인이 맡긴 물품에는 신청할 수 없습니다.');
       validateBody(body);
+      // 선택: 내 분실 신고와 연결(찾으면 신고가 자동으로 해결 처리됨)
+      let reportId = null;
+      if (body.lost_report_id != null && body.lost_report_id !== '') {
+        const rep = db.prepare('SELECT * FROM lost_reports WHERE id = ?').get(Number(body.lost_report_id));
+        check([['lost_report_id', Boolean(rep) && rep.user_id === user.id && rep.status === 'OPEN', '연결할 수 있는 내 분실 신고가 아닙니다.']]);
+        reportId = rep.id;
+      }
       const mine = db
         .prepare(`SELECT 1 FROM claims WHERE item_id = ? AND user_id = ? AND status IN ('REQUESTED','APPROVED')`)
         .get(itemId, user.id);
@@ -52,8 +59,8 @@ function createClaimService(db, { history }) {
       let info;
       try {
         info = db
-          .prepare('INSERT INTO claims (item_id, user_id, proof_text, contact) VALUES (?, ?, ?, ?)')
-          .run(itemId, user.id, str(body.proof_text), str(body.contact));
+          .prepare('INSERT INTO claims (item_id, user_id, proof_text, contact, lost_report_id) VALUES (?, ?, ?, ?, ?)')
+          .run(itemId, user.id, str(body.proof_text), str(body.contact), reportId);
       } catch (e) {
         if (isUniqueViolation(e)) throw duplicate('이 물품에 진행 중인 신청이 이미 있습니다.');
         throw e;
