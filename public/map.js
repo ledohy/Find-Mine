@@ -35,12 +35,63 @@ const MapKit = (() => {
     },
   };
 
+  // ---------- 카카오맵 ----------
+  const level = (spot) => (spot ? 2 : 4); // 카카오맵은 숫자가 작을수록 확대
+  const kakaoImpl = {
+    name: 'kakao',
+    create(box, { center, spot = false, scroll = true }) {
+      const k = kakao.maps;
+      const map = new k.Map(box, { center: new k.LatLng(center[0], center[1]), level: level(spot) });
+      map.addControl(new k.ZoomControl(), k.ControlPosition.RIGHT);
+      if (!scroll) map.setZoomable(false);
+      return map;
+    },
+    fit(map, points) {
+      if (!points.length) return;
+      const b = new kakao.maps.LatLngBounds();
+      for (const [lat, lng] of points) b.extend(new kakao.maps.LatLng(lat, lng));
+      map.setBounds(b, 60, 60, 60, 60);
+    },
+    countPin() {},
+    label() {},
+    dot() {},
+    onPick() {},
+  };
+
+  // 카카오맵 SDK를 불러온다. 키가 틀렸거나 도메인이 등록되지 않아 실패하면 OpenStreetMap을 쓴다.
+  function loadKakao(key) {
+    return new Promise((resolve) => {
+      const s = document.createElement('script');
+      s.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(key)}&autoload=false`;
+      const fail = () => resolve(false);
+      const timer = setTimeout(fail, 6000);
+      s.onload = () => {
+        if (!window.kakao || !kakao.maps) { clearTimeout(timer); fail(); return; }
+        kakao.maps.load(() => { clearTimeout(timer); resolve(true); });
+      };
+      s.onerror = () => { clearTimeout(timer); fail(); };
+      document.head.append(s);
+    });
+  }
+
   let impl = window.L ? leaflet : null;
+  let ready = Promise.resolve();
   return {
     get provider() { return impl ? impl.name : 'none'; },
+    // 서버 설정(/api/config)의 map 값으로 지도 종류를 정한다.
+    init(cfg) {
+      if (cfg && cfg.provider === 'kakao' && cfg.kakaoJsKey) {
+        ready = loadKakao(cfg.kakaoJsKey).then((ok) => {
+          if (ok) impl = kakaoImpl;
+          else console.warn('카카오맵을 불러오지 못해 OpenStreetMap으로 표시합니다. 키와 등록 도메인을 확인하세요.');
+        });
+      }
+      return ready;
+    },
     // box가 화면에 붙은 뒤 지도를 그린다. 지도를 쓸 수 없으면 안내 문구로 바꾼다.
     draw(box, opts, fn) {
-      setTimeout(() => {
+      setTimeout(async () => {
+        await ready;
         if (!impl) { box.replaceChildren(Object.assign(document.createElement('div'), { className: 'empty', textContent: '지도를 불러오지 못했습니다.' })); return; }
         const map = impl.create(box, opts);
         fn({

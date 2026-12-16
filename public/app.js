@@ -749,7 +749,8 @@ window.addEventListener('hashchange', () => {
 });
 window.addEventListener('hashchange', route);
 (async () => {
-  const me = await api('GET', '/api/auth/me').catch(() => ({}));
+  const [me, cfg] = await Promise.all([api('GET', '/api/auth/me').catch(() => ({})), api('GET', '/api/config').catch(() => ({}))]);
+  MapKit.init(cfg.map);
   Object.assign(state, { user: me.user || null, today: me.today, categories: me.categories || [] });
   route();
 })();
