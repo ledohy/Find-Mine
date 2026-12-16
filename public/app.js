@@ -220,6 +220,38 @@ async function claimForm(item) {
 }
 page(/^\/items\/(\d+)$/, viewItemDetail);
 
+// ---------- 내 신청 ----------
+const CLAIM_STATUS = { REQUESTED: '확인 대기', APPROVED: '승인 · 수령하러 오세요', COMPLETED: '수령 완료', REJECTED: '거절', CANCELED: '취소' };
+const claimBadge = (s) => h('span', { class: `badge c-${s}` }, CLAIM_STATUS[s] || s);
+
+function table(heads, rows, emptyText) {
+  if (!rows.length) return h('div', { class: 'card empty' }, emptyText);
+  return h('div', { class: 'table-wrap' },
+    h('table', {}, h('thead', {}, h('tr', {}, heads.map((t) => h('th', {}, t)))), h('tbody', {}, rows)));
+}
+
+async function viewMy() {
+  const { claims } = await api('GET', '/api/claims/me');
+  const rows = claims.map((c) => h('tr', {},
+    h('td', {}, h('a', { href: `#/claims/${c.id}` }, `#${c.id}`)),
+    h('td', {}, c.item_title),
+    h('td', {}, c.office_name),
+    h('td', {}, claimBadge(c.status), c.reject_reason ? h('div', { class: 'muted' }, `사유: ${c.reject_reason}`) : null),
+    h('td', {}, h('div', { class: 'actions' }, c.status === 'REQUESTED' ? [
+      action('연락처 수정', async () => {
+        const contact = window.prompt('새 연락처', c.contact); if (contact === null) return;
+        await api('PATCH', `/api/claims/${c.id}`, { contact }); flash('수정했습니다.'); route();
+      }, 'secondary'),
+      action('취소', async () => {
+        if (!window.confirm('신청을 취소할까요?')) return;
+        await api('POST', `/api/claims/${c.id}/cancel`, {}); flash('취소했습니다.'); route();
+      }, 'danger'),
+    ] : []))));
+  return h('div', {}, h('h1', {}, '내 소유 신청'),
+    table(['번호', '물품', '보관 사무실', '상태', ''], rows, '신청 내역이 없습니다.'));
+}
+page(/^\/my$/, viewMy);
+
 // ---------- 라우터 ----------
 const routes = [];
 const page = (pattern, view) => routes.push([pattern, view]);

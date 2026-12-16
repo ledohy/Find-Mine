@@ -40,3 +40,8 @@ button:disabled { opacity:.5; cursor:wait; }
 form.search { display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
 form.search input { flex:1; min-width:200px; }
 .secret { background:#fff4d6; padding:6px 8px; border-radius:6px; font-size:14px; }
+.table-wrap { overflow-x:auto; }
+.c-REQUESTED { background:#fff4d6; color:var(--warn); }
+.c-APPROVED { background:#e0ebff; color:var(--accent); }
+.c-COMPLETED { background:#dff5e8; color:var(--ok); }
+.c-REJECTED, .c-CANCELED { background:#fde5e5; color:var(--danger); }
