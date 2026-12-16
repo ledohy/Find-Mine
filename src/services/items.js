@@ -137,7 +137,36 @@ function createItemService(db, { today, history }) {
       .all(...params);
   }
 
-  return { load, deposit, canManage, register, receive, rejectDeposit, cancelDeposit, myDeposits, officeQueue };
+  // 학생·담당자에게 내려줄 때 비공개 특징을 서버에서 제거한다(관리 권한이 있을 때만 포함).
+  function forViewer(item, user) {
+    if (!item) return item;
+    if (canManage(user, item.office_id)) return { ...item };
+    const { secret_note, finder_id, registered_by, ...rest } = item; // eslint-disable-line no-unused-vars
+    return rest;
+  }
+
+  // 공개 목록: 보관 중(STORED)인 물품만. 분류·사무실·검색어로 거른다.
+  function list(user, { category, office_id, q } = {}) {
+    const cond = [`i.status = 'STORED'`];
+    const params = [];
+    if (category) { cond.push('i.category = ?'); params.push(String(category)); }
+    if (office_id) { cond.push('i.office_id = ?'); params.push(Number(office_id)); }
+    if (q) {
+      const like = `%${String(q).trim().replace(/[%_]/g, '')}%`;
+      cond.push('(i.title LIKE ? OR i.public_desc LIKE ? OR i.found_place LIKE ?)');
+      params.push(like, like, like);
+    }
+    return db
+      .prepare(
+        `SELECT i.*, o.name AS office_name, o.building AS office_building
+         FROM items i JOIN offices o ON o.id = i.office_id
+         WHERE ${cond.join(' AND ')} ORDER BY i.found_at DESC, i.id DESC`
+      )
+      .all(...params)
+      .map((it) => forViewer(it, user));
+  }
+
+  return { load, deposit, canManage, register, receive, rejectDeposit, cancelDeposit, myDeposits, officeQueue, list };
 }
 
 module.exports = { createItemService };
