@@ -208,7 +208,13 @@ function createItemService(db, { today, history }) {
     });
   }
 
-  return { load, deposit, canManage, register, receive, rejectDeposit, cancelDeposit, myDeposits, officeQueue, list, get, update, dispose };
+  function itemHistory(user, id) {
+    const it = load(id);
+    if (!canManage(user, it.office_id) && it.finder_id !== user.id) throw forbidden('담당자와 습득자만 이력을 볼 수 있습니다.');
+    return history.list('ITEM', id);
+  }
+
+  return { load, deposit, canManage, register, receive, rejectDeposit, cancelDeposit, myDeposits, officeQueue, list, get, update, dispose, itemHistory };
 }
 
 module.exports = { createItemService };
