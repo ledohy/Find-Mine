@@ -1,9 +1,10 @@
 const express = require('express');
 const { AppError, unauthorized, forbidden, badInput } = require('./errors');
+const { todayKST, CATEGORIES } = require('./rules');
 const { createAuthService } = require('./services/auth');
 const { createOfficeService } = require('./services/offices');
 
-function createApp({ db, jwtSecret, jwtExpiresIn } = {}) {
+function createApp({ db, jwtSecret, jwtExpiresIn, today = todayKST } = {}) {
   if (!jwtSecret) throw new Error('jwtSecret이 필요합니다(JWT_SECRET 환경변수).');
   const auth = createAuthService(db, { jwtSecret, expiresIn: jwtExpiresIn });
   const offices = createOfficeService(db);
@@ -44,7 +45,7 @@ function createApp({ db, jwtSecret, jwtExpiresIn } = {}) {
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
 
   // ---- 인증 ----
-  app.get('/api/auth/me', (req, res) => res.json({ user: req.user }));
+  app.get('/api/auth/me', (req, res) => res.json({ user: req.user, today: today(), categories: CATEGORIES }));
   app.post('/api/auth/login', (req, res) => res.json(auth.login(body(req))));
   app.post('/api/auth/signup', (req, res) => res.status(201).json({ user: auth.signup(body(req)) }));
 

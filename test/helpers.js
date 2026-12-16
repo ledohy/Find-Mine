@@ -6,9 +6,10 @@ const bcrypt = require('bcryptjs');
 const TEST_SECRET = 'test-secret-for-automated-tests-only-0123456789';
 
 // 테스트마다 새 인메모리 DB로 앱을 만든다.
-function setup() {
+function setup({ today = '2026-12-16' } = {}) {
   const db = openDb(':memory:');
-  const app = createApp({ db, jwtSecret: TEST_SECRET });
+  const clock = { today };
+  const app = createApp({ db, jwtSecret: TEST_SECRET, today: () => clock.today });
 
   async function login(id, password) {
     const res = await request(app).post('/api/auth/login').send({ id, password });
@@ -50,7 +51,7 @@ function setup() {
   }
 
   const count = (sql, ...p) => db.prepare(sql).get(...p).n;
-  return { db, app, login, student, admin, staff, office, count };
+  return { db, app, clock, login, student, admin, staff, office, count };
 }
 
 module.exports = { setup, request, TEST_SECRET };

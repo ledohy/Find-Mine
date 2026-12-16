@@ -8,4 +8,16 @@ const JBNU_EMAIL_RE = /^[a-z0-9._%+-]+@jbnu\.ac\.kr$/;
 // 습득물 분류
 const CATEGORIES = ['전자기기', '지갑·카드', '신분증·학생증', '가방', '의류', '책·노트', '열쇠', '우산', '기타'];
 
-module.exports = { STUDENT_NO_RE, JBNU_EMAIL_RE, CATEGORIES };
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+function isValidDate(s) {
+  if (typeof s !== 'string' || !DATE_RE.test(s)) return false;
+  const d = new Date(s + 'T00:00:00Z');
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+
+// 한국 시간 기준 오늘 날짜(YYYY-MM-DD)
+function todayKST() {
+  return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+module.exports = { STUDENT_NO_RE, JBNU_EMAIL_RE, CATEGORIES, isValidDate, todayKST };
