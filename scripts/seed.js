@@ -26,6 +26,9 @@ transaction(db, () => {
   );
   for (const o of OFFICES) insOffice.run(...o);
   const officeId = (name) => db.prepare('SELECT id FROM offices WHERE name = ?').get(name).id;
+  // 학과 → 단과대학 사무실 연결
+  const insDept = db.prepare('INSERT OR IGNORE INTO departments (name, college, campus, office_id) VALUES (?, ?, ?, ?)');
+  for (const c of COLLEGES) for (const d of c.depts) insDept.run(d, c.college, c.campus, c.office ? officeId(c.office) : null);
   const insUser = db.prepare(
     `INSERT OR IGNORE INTO users (student_no, email, password_hash, name, role, office_id) VALUES (?, ?, ?, ?, ?, ?)`
   );
@@ -64,5 +67,5 @@ transaction(db, () => {
     }
   }
 });
-console.log(`사무실 ${OFFICES.length}곳, 담당자 2명(200000011, 200000012), 학생 2명(202400001, 202400002) 준비 완료`);
+console.log(`사무실 ${OFFICES.length}곳, 학과 ${db.prepare("SELECT COUNT(*) n FROM departments").get().n}개, 담당자 2명(200000011, 200000012), 학생 2명(202400001, 202400002) 준비 완료`);
 db.close();
