@@ -1,5 +1,5 @@
 const express = require('express');
-const { AppError } = require('./errors');
+const { AppError, unauthorized, forbidden, badInput } = require('./errors');
 const { createAuthService } = require('./services/auth');
 
 function createApp({ db, jwtSecret, jwtExpiresIn } = {}) {
@@ -24,12 +24,27 @@ function createApp({ db, jwtSecret, jwtExpiresIn } = {}) {
     next();
   });
 
+  // 권한 검사 미들웨어: 로그인 필수(401) → 역할(403)
+  const login = (req, _res, next) => (req.user ? next() : next(unauthorized()));
+  const role = (...roles) => (req, _res, next) => {
+    if (!req.user) return next(unauthorized());
+    if (!roles.includes(req.user.role)) return next(forbidden());
+    next();
+  };
+  // 경로의 :id를 양의 정수로 바꾼다.
+  const id = (req, name = 'id') => {
+    const n = Number(req.params[name]);
+    if (!Number.isInteger(n) || n <= 0) throw badInput('잘못된 ID입니다.');
+    return n;
+  };
+  const body = (req) => req.body || {};
+
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
 
   // ---- 인증 ----
   app.get('/api/auth/me', (req, res) => res.json({ user: req.user }));
-  app.post('/api/auth/login', (req, res) => res.json(auth.login(req.body || {})));
-  app.post('/api/auth/signup', (req, res) => res.status(201).json({ user: auth.signup(req.body || {}) }));
+  app.post('/api/auth/login', (req, res) => res.json(auth.login(body(req))));
+  app.post('/api/auth/signup', (req, res) => res.status(201).json({ user: auth.signup(body(req)) }));
 
   app.use('/api', (_req, _res, next) => next(new AppError(404, 'NOT_FOUND', '없는 API입니다.')));
 
