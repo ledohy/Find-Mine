@@ -136,5 +136,5 @@ npm test
 
 ## 개발 과정과 AI 활용
 
-기능·수정 단위로 커밋했습니다(`git log --oneline`에서 `[번호] feat|fix|test|docs: …` 순서로 확인 가능).
+기능·수정 단위로 커밋했습니다(`git log --oneline`에서 `feat|fix|test|docs: …` 형식으로 확인 가능).
 설계·구현 과정에서 AI 도구(Claude)를 사용했으며, 사용 범위와 직접 검증한 내용은 보고서(docs/report.pdf) 5장에 정리합니다.
