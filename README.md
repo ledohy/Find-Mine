@@ -50,6 +50,21 @@
 - **이력**: 물품·신청·신고의 모든 상태 변경을 `history`에 같은 트랜잭션으로 남기고, 함께 바뀐 변경은 `cause_id`로 원인을 가리킵니다.
 - **검사 순서**: 인증(401) → 역할(403) → 대상 존재(404) → 소유권·사무실(403) → 입력(400) → 상태·중복(409) → 저장.
 
+## 폴더 구조
+
+```
+src/
+  app.js          라우트와 인증·권한 미들웨어, 오류 응답
+  db.js           SQLite 연결, 마이그레이션, 트랜잭션 헬퍼
+  schema.sql      테이블·인덱스(부분 UNIQUE 포함)
+  rules.js        학번·이메일 형식, 분류, 상태 전이 규칙
+  services/       auth·offices·items·claims·reports·history·stats 업무 로직
+public/           화면(바닐라 JS SPA, Leaflet 지도)
+scripts/          db:init(관리자), db:seed(시연 데이터)
+test/             node:test + supertest 자동화 테스트
+docs/             API·ERD·상태 전이·배포·시연 문서
+```
+
 ## 기술 스택
 
 - Node.js 24 권장(22.13 이상), Express 5
