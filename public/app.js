@@ -85,7 +85,7 @@ function renderHeader() {
   const cur = location.hash.split('?')[0];
   const isActive = (href) => cur === href || cur.startsWith(href + '/');
   document.getElementById('nav').replaceChildren(...links.map(([href, t]) =>
-    h('a', { href, class: isActive(href) ? 'active' : null }, t)));
+    h('a', { href, class: isActive(href) ? 'active' : null, 'aria-current': isActive(href) ? 'page' : null }, t)));
   const roleName = { USER: '학생', STAFF: '사무실 담당자', ADMIN: '관리자' };
   document.getElementById('who').replaceChildren(...(state.user ? [
     h('a', { href: '#/me', class: 'me' }, `${state.user.name} (${roleName[state.user.role]})`),
