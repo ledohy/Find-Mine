@@ -181,7 +181,23 @@ function createItemService(db, { today, history }) {
     return forViewer(it, user);
   }
 
-  return { load, deposit, canManage, register, receive, rejectDeposit, cancelDeposit, myDeposits, officeQueue, list, get };
+  // 담당자 수정: 보관 중이거나 접수 대기 중일 때만. 사무실 이동은 관리자만.
+  function update(user, id, body = {}) {
+    return transaction(db, () => {
+      const it = load(id);
+      requireManager(user, it);
+      const officeId = user.role === 'ADMIN' && body.office_id !== undefined ? body.office_id : it.office_id;
+      const v = validate({ ...it, ...body, office_id: officeId });
+      if (!['STORED', 'DEPOSIT_REQUESTED'].includes(it.status)) throw invalidState('보관 중이거나 접수 대기 중인 물품만 수정할 수 있습니다.');
+      db.prepare(
+        `UPDATE items SET title=?, category=?, found_place=?, found_at=?, office_id=?, public_desc=?, secret_note=?, updated_at=${NOW}
+         WHERE id=?`
+      ).run(v.title, v.category, v.found_place, v.found_at, v.office_id, v.public_desc, v.secret_note, id);
+      return row(id);
+    });
+  }
+
+  return { load, deposit, canManage, register, receive, rejectDeposit, cancelDeposit, myDeposits, officeQueue, list, get, update };
 }
 
 module.exports = { createItemService };
