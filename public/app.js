@@ -196,7 +196,27 @@ async function viewItemDetail(_q, id) {
         h('h2', { style: 'margin-top:0' }, '보관 장소'),
         h('p', {}, h('b', {}, item.office_name)),
         h('p', { class: 'muted' }, `${item.office_building} ${item.office_room || ''}`),
-        h('p', { class: 'muted' }, `☎ ${item.office_phone || '-'} · ${item.office_hours}`))));
+        h('p', { class: 'muted' }, `☎ ${item.office_phone || '-'} · ${item.office_hours}`)),
+      item.status === 'STORED' && isRole('USER') ? await claimForm(item) : null));
+}
+
+// 소유 신청 폼: 본인만 아는 특징을 적는다. 진행 중인 내 분실 신고가 있으면 연결할 수 있다.
+async function claimForm(item) {
+  const { reports } = await api('GET', '/api/reports/me');
+  const open = reports.filter((r) => r.status === 'OPEN');
+  const form = onSubmit(h('form', { class: 'stack' },
+    field('본인만 아는 특징 (10자 이상)', h('textarea', { name: 'proof_text', required: true, minlength: 10, maxlength: 500, rows: 4,
+      placeholder: '예: 케이스 안쪽에 노란 별 스티커가 붙어 있어요' })),
+    field('연락처', h('input', { name: 'contact', required: true, maxlength: 100, placeholder: '전화번호 또는 이메일' })),
+    open.length ? field('내 분실 신고와 연결 (선택)', h('select', { name: 'lost_report_id' }, h('option', { value: '' }, '연결 안 함'),
+      open.map((r) => h('option', { value: r.id }, `${r.lost_at} ${r.title}`)))) : null,
+    h('button', { type: 'submit' }, '내 물건이에요 (소유 신청)')), async (data) => {
+    await api('POST', `/api/items/${item.id}/claims`, data);
+    flash('신청했습니다. 사무실 담당자가 특징을 확인한 뒤 승인합니다.');
+    location.hash = '#/my';
+  });
+  return h('div', { class: 'card' }, h('h2', { style: 'margin-top:0' }, '내 물건인가요?'),
+    h('p', { class: 'muted' }, '공개되지 않은 특징을 적어 주세요. 담당자가 실제 물건과 비교합니다.'), form);
 }
 page(/^\/items\/(\d+)$/, viewItemDetail);
 
