@@ -53,3 +53,17 @@ test('관리자는 자기 자신의 관리자 권한을 해제할 수 없고, �
   const s = await t.student();
   await s.patch(`/api/admin/users/${s.user.id}/role`).send({ role: 'ADMIN' }).expect(403);
 });
+
+test('처리 중인 물품이 있는 사무실은 운영 중지할 수 없고, 비우면 중지된다', async () => {
+  const t = setup();
+  const o = t.office();
+  const a = await t.admin();
+  const st = await t.staff(o);
+  const itemId = await t.storedItem(st, o);
+  await a.post(`/api/offices/${o}/deactivate`).send({}).expect(409);
+  await st.post(`/api/items/${itemId}/dispose`).send({}).expect(200);
+  await a.post(`/api/offices/${o}/deactivate`).send({}).expect(200);
+  const s = await t.student();
+  assert.equal((await s.get('/api/offices').expect(200)).body.offices.length, 0);
+  await s.post('/api/items/deposits').send(t.itemBody(o)).expect(400); // 운영 중지된 사무실에는 맡길 수 없음
+});

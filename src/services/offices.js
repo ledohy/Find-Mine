@@ -1,6 +1,6 @@
-const { notFound, duplicate } = require('../errors');
+const { notFound, duplicate, invalidState } = require('../errors');
 const { check, str, len, optLen } = require('../validate');
-const { isUniqueViolation } = require('../db');
+const { isUniqueViolation, transaction } = require('../db');
 
 // 전주캠퍼스 대략 범위(지도 좌표 검사용)
 const inCampusArea = (lat, lng) => lat > 35.7 && lat < 36.0 && lng > 127.0 && lng < 127.3;
@@ -62,7 +62,22 @@ function createOfficeService(db) {
     return get(id);
   }
 
-  return { get, list, create, update, validate };
+  // 운영 중지: 보관·접수 대기·반환 예정 물품이 남아 있으면 거절(물품을 먼저 옮기거나 처리해야 함)
+  function setActive(id, active) {
+    return transaction(db, () => {
+      get(id);
+      if (!active) {
+        const busy = db
+          .prepare(`SELECT COUNT(*) AS n FROM items WHERE office_id = ? AND status IN ('DEPOSIT_REQUESTED','STORED','RESERVED')`)
+          .get(id).n;
+        if (busy > 0) throw invalidState(`처리 중인 물품 ${busy}건이 있어 운영을 중지할 수 없습니다.`);
+      }
+      db.prepare('UPDATE offices SET is_active = ? WHERE id = ?').run(active ? 1 : 0, id);
+      return get(id);
+    });
+  }
+
+  return { get, list, create, update, validate, setActive };
 }
 
 module.exports = { createOfficeService };
