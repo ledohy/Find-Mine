@@ -559,7 +559,7 @@ page(/^\/office\/register$/, viewOfficeRegister);
 
 // ---------- 관리 (관리자) ----------
 function adminMenu(cur) {
-  return h('div', { class: 'tabs' }, [['#/admin', '학부사무실'], ['#/admin/users', '사용자·담당자']]
+  return h('div', { class: 'tabs' }, [['#/admin/stats', '현황'], ['#/admin', '학부사무실'], ['#/admin/users', '사용자·담당자']]
     .map(([href, t]) => h('a', { href, class: href === cur ? 'active' : null }, t)));
 }
 
@@ -636,6 +636,19 @@ async function viewAdminUsers(query) {
     table(['학번', '이름', '역할', '변경'], rows, '사용자가 없습니다.'));
 }
 page(/^\/admin\/users$/, viewAdminUsers);
+
+async function viewAdminStats() {
+  const s = await api('GET', '/api/admin/stats');
+  const tile = (label, n) => h('div', { class: 'card tile' }, h('div', { class: 'muted' }, label), h('div', { class: 'num' }, String(n || 0)));
+  const rows = s.offices.map((o) => h('tr', {}, h('td', {}, o.name), h('td', {}, String(o.stored)), h('td', {}, String(o.waiting)), h('td', {}, String(o.returned))));
+  return h('div', {}, h('h1', {}, '관리'), adminMenu('#/admin/stats'),
+    h('div', { class: 'tiles' },
+      tile('보관 중', s.items.STORED), tile('접수 대기', s.items.DEPOSIT_REQUESTED), tile('반환 예정', s.items.RESERVED),
+      tile('반환 완료', s.items.RETURNED), tile('확인 대기 신청', s.claims.REQUESTED), tile('찾는 중인 분실 신고', s.reports.OPEN),
+      tile('최근 7일 반환', s.returned_last_7_days)),
+    h('h2', {}, '사무실별 현황'), table(['사무실', '보관 중', '접수 대기', '반환 완료'], rows, '사무실이 없습니다.'));
+}
+page(/^\/admin\/stats$/, viewAdminStats);
 
 // ---------- 라우터 ----------
 

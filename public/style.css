@@ -74,3 +74,6 @@ form.search input { flex:1; min-width:200px; }
   th, td { padding:8px; }
 }
 .map.mini { height:220px; margin-top:8px; }
+.tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; }
+.tile { margin:0; }
+.tile .num { font-size:28px; font-weight:700; color:var(--accent); }
