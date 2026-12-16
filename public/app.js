@@ -242,8 +242,25 @@ async function viewItems(query) {
     query.get('view') === 'map'
       ? [officeMap(offices, { category }), h('p', { class: 'muted' }, '숫자는 사무실에 보관 중인 물건 수입니다. 마커를 누르면 분류별 개수를 볼 수 있습니다.')]
       : items.length
-        ? [h('p', { class: 'muted' }, `보관 중인 습득물 ${items.length}건`), h('div', { class: 'grid' }, items.map(itemCard))]
+        ? [h('p', { class: 'muted' }, `보관 중인 습득물 ${items.length}건${items.length === PAGE ? ' 이상' : ''}`),
+          moreList(params, items)]
         : h('div', { class: 'card empty' }, '조건에 맞는 습득물이 없습니다.'));
+}
+
+// 60개씩 받아 오고, 더 있으면 '더 보기' 버튼으로 이어서 불러온다.
+const PAGE = 60;
+function moreList(params, first) {
+  const grid = h('div', { class: 'grid' }, first.map(itemCard));
+  let offset = first.length;
+  const more = action('더 보기', async () => {
+    const p = new URLSearchParams(params);
+    p.set('offset', offset);
+    const { items } = await api('GET', `/api/items?${p}`);
+    grid.append(...items.map(itemCard));
+    offset += items.length;
+    if (items.length < PAGE) more.remove();
+  }, 'secondary');
+  return [grid, first.length === PAGE ? h('p', { style: 'text-align:center' }, more) : null];
 }
 
 // 목록으로 보기 / 지도로 보기 탭
