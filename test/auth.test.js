@@ -1,0 +1,49 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { setup, request } = require('./helpers');
+
+const signup = (app, body) => request(app).post('/api/auth/signup').send(body);
+const valid = { student_no: '202219423', email: 'donghyun@jbnu.ac.kr', password: 'password123', name: '이동현' };
+
+test('학번·학교 이메일로 가입하면 USER로 저장되고 비밀번호는 bcrypt 해시다', async () => {
+  const t = setup();
+  const res = await signup(t.app, valid).expect(201);
+  assert.equal(res.body.user.role, 'USER');
+  const { password_hash } = t.db.prepare('SELECT password_hash FROM users WHERE student_no = ?').get('202219423');
+  assert.notEqual(password_hash, 'password123');
+  assert.match(password_hash, /^\$2[aby]\$/);
+});
+
+test('전북대 이메일이 아니거나 학번 형식이 틀리면 400과 필드별 이유', async () => {
+  const t = setup();
+  const res = await signup(t.app, { ...valid, email: 'a@gmail.com', student_no: '1234' }).expect(400);
+  assert.ok(res.body.error.fields.email);
+  assert.ok(res.body.error.fields.student_no);
+  assert.equal(t.count('SELECT COUNT(*) n FROM users'), 0);
+});
+
+test('같은 학번이나 같은 이메일로 다시 가입하면 409', async () => {
+  const t = setup();
+  await signup(t.app, valid).expect(201);
+  await signup(t.app, { ...valid, email: 'other@jbnu.ac.kr' }).expect(409);
+  await signup(t.app, { ...valid, student_no: '202219424' }).expect(409);
+  assert.equal(t.count('SELECT COUNT(*) n FROM users'), 1);
+});
+
+test('학번으로도, 이메일로도 로그인할 수 있다', async () => {
+  const t = setup();
+  await signup(t.app, valid).expect(201);
+  const a = await t.login('202219423', 'password123');
+  const b = await t.login('donghyun@jbnu.ac.kr', 'password123');
+  assert.equal(a.user.id, b.user.id);
+  const me = await a.get('/api/auth/me').expect(200);
+  assert.equal(me.body.user.student_no, '202219423');
+});
+
+test('로그인 실패 메시지는 아이디·비밀번호 중 무엇이 틀렸는지 구분하지 않는다', async () => {
+  const t = setup();
+  await signup(t.app, valid).expect(201);
+  const a = await request(t.app).post('/api/auth/login').send({ id: '202219423', password: 'wrong-pass' }).expect(401);
+  const b = await request(t.app).post('/api/auth/login').send({ id: '209999999', password: 'wrong-pass' }).expect(401);
+  assert.equal(a.body.error.message, b.body.error.message);
+});
