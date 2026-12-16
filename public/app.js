@@ -80,7 +80,7 @@ function logout() {
 function renderHeader() {
   const links = !state.user ? [] : isRole('STAFF', 'ADMIN')
     ? [['#/office', '사무실 업무'], ['#/items', '습득물 보기'], ...(isRole('ADMIN') ? [['#/admin', '관리']] : [])]
-    : [['#/items', '습득물 찾기'], ['#/deposit', '주운 물건 맡기기'], ['#/reports', '분실 신고'], ['#/my', '내 신청'], ['#/my-deposits', '내가 맡긴 물건']];
+    : [['#/items', '습득물 찾기'], ['#/deposit', '주운 물건 맡기기'], ['#/reports', '분실 신고'], ['#/my', '내 신청'], ['#/my-deposits', '내가 맡긴 물건'], ['#/offices', '사무실 안내']];
   document.getElementById('nav').replaceChildren(...links.map(([href, t]) =>
     h('a', { href, class: location.hash.startsWith(href) ? 'active' : null }, t)));
   const roleName = { USER: '학생', STAFF: '사무실 담당자', ADMIN: '관리자' };
@@ -687,6 +687,20 @@ function viewMe() {
       h('div', { class: 'card' }, h('h2', { style: 'margin-top:0' }, '비밀번호 변경'), form)));
 }
 page(/^\/me$/, viewMe);
+
+// ---------- 사무실 안내 ----------
+async function viewOffices() {
+  const { offices } = await api('GET', '/api/offices');
+  const rows = offices.map((o) => h('tr', {},
+    h('td', {}, h('b', {}, o.name), h('div', { class: 'muted' }, `${o.building} ${o.room}`)),
+    h('td', {}, o.hours), h('td', {}, o.phone || '-'),
+    h('td', {}, h('a', { href: `#/items?office_id=${o.id}` }, `${o.stored_count}개 보기`))));
+  return h('div', {}, h('h1', {}, '학부사무실 안내'),
+    h('p', { class: 'muted' }, '주운 물건은 학과와 상관없이 가까운 사무실에 맡기면 됩니다.'),
+    officeMap(offices), h('h2', {}, '사무실 목록'),
+    table(['사무실', '운영 시간', '연락처', '보관 중'], rows, '운영 중인 사무실이 없습니다.'));
+}
+page(/^\/offices$/, viewOffices);
 
 // ---------- 라우터 ----------
 
