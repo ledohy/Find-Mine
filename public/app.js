@@ -512,6 +512,22 @@ async function viewOfficeClaims(query) {
 }
 page(/^\/office\/claims$/, viewOfficeClaims);
 
+async function viewOfficeRegister() {
+  const offices = isRole('ADMIN') ? (await api('GET', '/api/offices')).offices : null;
+  const form = onSubmit(h('form', { class: 'stack' },
+    ...itemFields(offices),
+    field('비공개 특징 (주인 확인용, 담당자만 봄)', h('input', { name: 'secret_note', maxlength: 500 })),
+    h('button', { type: 'submit' }, '보관 물품으로 등록')), async (data) => {
+    await api('POST', '/api/items', data);
+    flash('등록했습니다. 바로 목록에 공개됩니다.');
+    location.hash = '#/office?status=STORED';
+  });
+  return h('div', {}, h('h1', {}, '사무실 업무'), officeMenu('#/office/register'),
+    h('p', { class: 'muted' }, '사무실로 직접 들어온 물건을 등록합니다. 담당자는 자기 사무실에만 등록됩니다.'),
+    h('div', { class: 'card' }, form));
+}
+page(/^\/office\/register$/, viewOfficeRegister);
+
 // ---------- 라우터 ----------
 const routes = [];
 const page = (pattern, view) => routes.push([pattern, view]);
