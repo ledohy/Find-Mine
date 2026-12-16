@@ -49,3 +49,43 @@
 - **중복 신청**: 서비스 검사 + 부분 UNIQUE 인덱스 `UNIQUE(item_id, user_id) WHERE status IN ('REQUESTED','APPROVED')`. 위반(2067)은 409로 바꿉니다.
 - **이력**: 물품·신청·신고의 모든 상태 변경을 `history`에 같은 트랜잭션으로 남기고, 함께 바뀐 변경은 `cause_id`로 원인을 가리킵니다.
 - **검사 순서**: 인증(401) → 역할(403) → 대상 존재(404) → 소유권·사무실(403) → 입력(400) → 상태·중복(409) → 저장.
+
+## 기술 스택
+
+- Node.js 24 권장(22.13 이상), Express 5
+- SQLite — Node 내장 `node:sqlite` (네이티브 빌드 없음)
+- 인증: bcryptjs 비밀번호 해시 + JWT(HS256) `Authorization: Bearer`, 매 요청 토큰의 `sub`로 DB에서 사용자를 다시 읽음
+- 화면: 빌드 없는 HTML/CSS/바닐라 JS 단일 페이지(`public/`), 지도는 Leaflet + OpenStreetMap
+- 테스트: Node 내장 `node:test` + supertest
+
+## 설치와 실행
+
+```bash
+git clone <저장소 주소>
+cd jbnu-lost-found
+npm install
+cp .env.example .env      # JWT_SECRET, ADMIN_PASSWORD, SEED_PASSWORD 반드시 변경
+npm run db:seed           # 스키마 + 관리자 + 사무실 8곳 + 시연 계정 + 습득물 12개
+npm start                 # http://localhost:3000
+```
+
+## 환경변수 (`.env`)
+
+| 이름 | 기본값 | 설명 |
+|---|---|---|
+| `PORT` / `HOST` | `3000` / `0.0.0.0` | 서버 주소 |
+| `DB_PATH` | `./data/app.db` | SQLite 파일 |
+| `JWT_SECRET` | — | JWT 서명 키(32자 이상, 필수) |
+| `JWT_EXPIRES_IN` | `8h` | 토큰 유효 시간 |
+| `LOG_REQUESTS` | `true` | API 요청 로그 출력 |
+| `ADMIN_STUDENT_NO` / `ADMIN_EMAIL` / `ADMIN_PASSWORD` / `ADMIN_NAME` | — | `db:init`이 만드는 관리자 |
+| `SEED_PASSWORD` | — | `db:seed`가 만드는 시연 담당자·학생 공통 비밀번호 |
+
+`.env`와 `data/`는 저장소에 올라가지 않습니다(`.gitignore`).
+
+## DB 초기화
+
+- `npm run db:init`: 테이블 생성(`src/schema.sql`) + 관리자 계정 생성·갱신. 여러 번 실행해도 안전합니다.
+- `npm run db:seed`: 위 작업 + 전주캠퍼스 학부사무실 8곳(좌표는 대략값, 관리 화면에서 수정 가능), 담당자 2명, 학생 2명, 보관 중 습득물 12개.
+- 처음부터 다시: 서버를 멈추고 `rm -rf data` 후 `npm run db:seed`.
+- 나중에 추가된 컬럼은 서버 시작 시 `src/db.js`의 마이그레이션이 붙입니다.
