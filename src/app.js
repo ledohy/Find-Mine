@@ -79,6 +79,8 @@ function createApp({ db, jwtSecret, jwtExpiresIn, today = todayKST } = {}) {
   app.get('/api/items/deposits/me', role('USER'), (req, res) => res.json({ items: items.myDeposits(req.user) }));
   app.post('/api/items/:id/cancel-deposit', role('USER'), (req, res) => res.json({ item: items.cancelDeposit(req.user, id(req)) }));
 
+  app.get('/api/office/items', role('STAFF', 'ADMIN'), (req, res) => res.json({ items: items.officeQueue(req.user, req.query) }));
+
   app.use('/api', (_req, _res, next) => next(new AppError(404, 'NOT_FOUND', '없는 API입니다.')));
 
   // 오류 처리: AppError는 해당 상태 코드로, 그 밖의 오류는 500으로 응답한다.

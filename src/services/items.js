@@ -120,7 +120,24 @@ function createItemService(db, { today, history }) {
       .all(user.id);
   }
 
-  return { load, deposit, canManage, register, receive, rejectDeposit, cancelDeposit, myDeposits };
+  // 사무실 담당자 화면: 내 사무실의 물품(상태별). 관리자는 사무실을 지정해 볼 수 있다.
+  function officeQueue(user, { status, office_id } = {}) {
+    const officeId = user.role === 'STAFF' ? user.office_id : Number(office_id) || null;
+    const cond = [];
+    const params = [];
+    if (officeId) { cond.push('i.office_id = ?'); params.push(officeId); }
+    if (status) { cond.push('i.status = ?'); params.push(status); }
+    const where = cond.length ? 'WHERE ' + cond.join(' AND ') : '';
+    return db
+      .prepare(
+        `SELECT i.*, o.name AS office_name, f.name AS finder_name, f.student_no AS finder_student_no
+         FROM items i JOIN offices o ON o.id = i.office_id LEFT JOIN users f ON f.id = i.finder_id
+         ${where} ORDER BY i.id DESC`
+      )
+      .all(...params);
+  }
+
+  return { load, deposit, canManage, register, receive, rejectDeposit, cancelDeposit, myDeposits, officeQueue };
 }
 
 module.exports = { createItemService };
