@@ -329,6 +329,33 @@ async function viewMyDeposits() {
 }
 page(/^\/my-deposits$/, viewMyDeposits);
 
+// ---------- 분실 신고 ----------
+const REPORT_STATUS = { OPEN: '찾는 중', RESOLVED: '찾음', CLOSED: '종료' };
+const reportBadge = (s) => h('span', { class: `badge r-${s}` }, REPORT_STATUS[s] || s);
+
+async function viewReports() {
+  const { reports } = await api('GET', '/api/reports/me');
+  const form = onSubmit(h('form', { class: 'stack' },
+    field('무엇을 잃어버렸나요?', h('input', { name: 'title', required: true, maxlength: 50, placeholder: '예: 갈색 가죽 카드지갑' })),
+    field('분류', h('select', { name: 'category' }, state.categories.map((c) => h('option', { value: c }, c)))),
+    field('언제', h('input', { name: 'lost_at', type: 'date', required: true, max: state.today, value: state.today })),
+    field('어디서', h('input', { name: 'lost_place', required: true, maxlength: 100, placeholder: '예: 중앙도서관 2층 열람실' })),
+    field('설명 (선택)', h('textarea', { name: 'description', maxlength: 500, rows: 3 })),
+    h('button', { type: 'submit' }, '분실 신고 등록')), async (data) => {
+    const { report } = await api('POST', '/api/reports', data);
+    flash('등록했습니다. 비슷한 습득물을 확인해 보세요.');
+    location.hash = `#/reports/${report.id}`;
+  });
+  const rows = reports.map((r) => h('tr', {},
+    h('td', {}, h('a', { href: `#/reports/${r.id}` }, r.title)),
+    h('td', {}, r.category), h('td', {}, r.lost_at), h('td', {}, r.lost_place), h('td', {}, reportBadge(r.status))));
+  return h('div', {}, h('h1', {}, '분실 신고'),
+    h('p', { class: 'muted' }, '언제, 어디서, 무엇을 잃어버렸는지 남겨 두면 비슷한 습득물을 찾아 드립니다.'),
+    h('div', { class: 'grid' }, h('div', { class: 'card' }, h('h2', { style: 'margin-top:0' }, '새 분실 신고'), form),
+      h('div', {}, h('h2', { style: 'margin-top:0' }, '내 분실 신고'), table(['무엇', '분류', '언제', '어디서', '상태'], rows, '등록한 분실 신고가 없습니다.'))));
+}
+page(/^\/reports$/, viewReports);
+
 // ---------- 라우터 ----------
 const routes = [];
 const page = (pattern, view) => routes.push([pattern, view]);

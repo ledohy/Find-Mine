@@ -45,3 +45,6 @@ form.search input { flex:1; min-width:200px; }
 .c-APPROVED { background:#e0ebff; color:var(--accent); }
 .c-COMPLETED { background:#dff5e8; color:var(--ok); }
 .c-REJECTED, .c-CANCELED { background:#fde5e5; color:var(--danger); }
+.r-OPEN { background:#fff4d6; color:var(--warn); }
+.r-RESOLVED { background:#dff5e8; color:var(--ok); }
+.r-CLOSED { background:#eef1f5; color:var(--muted); }
