@@ -76,7 +76,7 @@ docs/             API·ERD·상태 전이·배포·시연 문서
 ## 설치와 실행
 
 ```bash
-git clone <저장소 주소>
+git clone https://github.com/ledohy/Find-Mine.git
 cd Find-Mine
 npm install
 cp .env.example .env      # JWT_SECRET, ADMIN_PASSWORD, SEED_PASSWORD 반드시 변경
