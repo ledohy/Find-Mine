@@ -71,6 +71,24 @@ function viewLogin() {
 }
 page(/^\/login$/, viewLogin);
 
+function viewSignup() {
+  const form = onSubmit(h('form', { class: 'stack' },
+    field('학번 (9자리)', h('input', { name: 'student_no', required: true, pattern: '[0-9]{9}', inputmode: 'numeric', placeholder: '202412345' })),
+    field('학교 이메일', h('input', { name: 'email', type: 'email', required: true, placeholder: 'id@jbnu.ac.kr' })),
+    field('이름', h('input', { name: 'name', required: true, maxlength: 30 })),
+    field('비밀번호 (8자 이상)', h('input', { name: 'password', type: 'password', required: true, minlength: 8, autocomplete: 'new-password' })),
+    h('button', { type: 'submit' }, '가입하기')), async (data) => {
+    await api('POST', '/api/auth/signup', data);
+    flash('가입했습니다. 학번이나 이메일로 로그인하세요.');
+    location.hash = '#/login';
+  });
+  return h('div', { class: 'card', style: 'max-width:460px;margin:0 auto' },
+    h('h1', {}, '회원가입'),
+    h('p', { class: 'muted' }, '전북대 학번과 @jbnu.ac.kr 이메일로 가입합니다.'), form,
+    h('p', { class: 'muted' }, h('a', { href: '#/login' }, '← 로그인')));
+}
+page(/^\/signup$/, viewSignup);
+
 // ---------- 라우터 ----------
 const routes = [];
 const page = (pattern, view) => routes.push([pattern, view]);
