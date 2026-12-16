@@ -88,3 +88,12 @@ test('내 분실 신고 목록에 지금 추천되는 습득물 수가 붙는다
   await c.storedItem(c.staff, c.eng, { found_at: '2026-12-15' });
   assert.equal((await c.kim.get('/api/reports/me')).body.reports[0].match_count, 1);
 });
+
+test('추천 목록에 내가 이미 신청한 물품이 표시된다', async () => {
+  const c = await ctx();
+  const itemId = await c.storedItem(c.staff, c.eng, { found_at: '2026-12-15' });
+  const rid = (await c.kim.post('/api/reports').send(report())).body.report.id;
+  await c.kim.post(`/api/items/${itemId}/claims`).send({ proof_text: '노란 별 스티커가 있어요', contact: '010' }).expect(201);
+  const res = await c.kim.get(`/api/reports/${rid}/matches`).expect(200);
+  assert.equal(res.body.items[0].already_claimed, true);
+});

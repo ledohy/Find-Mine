@@ -90,8 +90,12 @@ function createReportService(db, { today, history }) {
       .all(r.category, r.lost_at, until);
     const words = `${r.title} ${r.lost_place}`.split(/\s+/).filter((w) => w.length >= 2);
     const score = (it) => words.filter((w) => `${it.title} ${it.found_place} ${it.public_desc}`.includes(w)).length;
+    // 내가 이미 진행 중인 신청을 넣은 물품은 표시해 준다.
+    const claimed = new Set(
+      db.prepare(`SELECT item_id FROM claims WHERE user_id = ? AND status IN ('REQUESTED','APPROVED')`).all(r.user_id).map((x) => x.item_id)
+    );
     return rows
-      .map((it) => ({ ...it, score: score(it) }))
+      .map((it) => ({ ...it, score: score(it), already_claimed: claimed.has(it.id) }))
       .sort((a, b) => b.score - a.score || (a.found_at < b.found_at ? 1 : -1));
   }
 

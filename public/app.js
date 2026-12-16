@@ -145,6 +145,7 @@ function itemCard(it) {
     h('p', { class: 'muted', style: 'margin:0' }, `${it.found_place}에서 발견`),
     h('p', {}, it.public_desc || ''),
     h('p', { class: 'muted' }, '보관: ', h('b', {}, it.office_name)),
+    it.already_claimed ? h('p', { class: 'hint' }, '✓ 이미 신청한 물건') : null,
     h('a', { href: `#/items/${it.id}` }, '자세히 보기 →'));
 }
 
