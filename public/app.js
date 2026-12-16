@@ -455,9 +455,19 @@ async function viewReport(_q, id) {
 page(/^\/reports\/(\d+)$/, viewReport);
 
 // ---------- 사무실 업무 (담당자) ----------
+// 담당자 메뉴: 처리할 일이 몇 건 있는지 숫자로 보여 준다.
 function officeMenu(cur) {
-  return h('div', { class: 'tabs' }, [['#/office', '물품 접수·보관'], ['#/office/claims', '소유 신청 처리'], ['#/office/register', '직접 등록']]
-    .map(([href, t]) => h('a', { href, class: href === cur ? 'active' : null }, t)));
+  const nav = h('div', { class: 'tabs' }, [['#/office', '물품 접수·보관', 'deposit'], ['#/office/claims', '소유 신청 처리', 'claim'], ['#/office/register', '직접 등록']]
+    .map(([href, t, key]) => h('a', { href, class: href === cur ? 'active' : null }, t, key ? h('span', { class: 'count', 'data-key': key }) : null)));
+  Promise.all([api('GET', '/api/office/items?status=DEPOSIT_REQUESTED'), api('GET', '/api/claims?status=REQUESTED')])
+    .then(([d, c]) => {
+      for (const [key, n] of [['deposit', d.items.length], ['claim', c.claims.length]]) {
+        const el = nav.querySelector(`[data-key=${key}]`);
+        if (el && n) el.textContent = String(n);
+      }
+    })
+    .catch(() => {});
+  return nav;
 }
 
 async function viewOffice(query) {

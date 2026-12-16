@@ -81,3 +81,4 @@ form.search input { flex:1; min-width:200px; }
 .pickup { margin-top:4px; font-size:13px; color:var(--accent); }
 #who a.me { color:var(--muted); text-decoration:none; }
 #who a.me:hover { text-decoration:underline; }
+.tabs .count:not(:empty) { margin-left:6px; background:var(--danger); color:#fff; border-radius:999px; padding:0 7px; font-size:12px; }
