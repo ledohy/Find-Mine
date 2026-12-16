@@ -8,6 +8,16 @@ const JBNU_EMAIL_RE = /^[a-z0-9._%+-]+@jbnu\.ac\.kr$/;
 // 습득물 분류
 const CATEGORIES = ['전자기기', '지갑·카드', '신분증·학생증', '가방', '의류', '책·노트', '열쇠', '우산', '기타'];
 
+// 소유 신청 상태 전이표: 행동 → { from: 허용 상태, to: 결과 상태 }. 서비스와 테스트가 같은 표를 본다.
+const CLAIM_TRANSITIONS = {
+  CANCEL: { from: ['REQUESTED'], to: 'CANCELED' },
+  APPROVE: { from: ['REQUESTED'], to: 'APPROVED' },
+  REJECT: { from: ['REQUESTED'], to: 'REJECTED' },
+  COMPLETE: { from: ['APPROVED'], to: 'COMPLETED' },
+  REVOKE: { from: ['APPROVED'], to: 'CANCELED' },
+};
+const MIN_PROOF_LENGTH = 10;
+
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 function isValidDate(s) {
   if (typeof s !== 'string' || !DATE_RE.test(s)) return false;
@@ -20,4 +30,4 @@ function todayKST() {
   return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 }
 
-module.exports = { STUDENT_NO_RE, JBNU_EMAIL_RE, CATEGORIES, isValidDate, todayKST };
+module.exports = { STUDENT_NO_RE, JBNU_EMAIL_RE, CATEGORIES, CLAIM_TRANSITIONS, MIN_PROOF_LENGTH, isValidDate, todayKST };
