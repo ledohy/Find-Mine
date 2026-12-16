@@ -47,3 +47,10 @@ test('로그인 실패 메시지는 아이디·비밀번호 중 무엇이 틀렸
   const b = await request(t.app).post('/api/auth/login').send({ id: '209999999', password: 'wrong-pass' }).expect(401);
   assert.equal(a.body.error.message, b.body.error.message);
 });
+
+test('이메일은 대소문자를 구분하지 않는다', async () => {
+  const t = setup();
+  await signup(t.app, { ...valid, email: 'DongHyun@JBNU.ac.kr' }).expect(201);
+  await t.login('donghyun@jbnu.ac.kr', 'password123');
+  await signup(t.app, { ...valid, student_no: '202219424', email: 'donghyun@jbnu.ac.kr' }).expect(409);
+});
