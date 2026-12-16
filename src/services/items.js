@@ -1,0 +1,61 @@
+const { transaction } = require('../db');
+const { notFound, forbidden, invalidState } = require('../errors');
+const { check, str, len, optLen } = require('../validate');
+const { CATEGORIES, isValidDate } = require('../rules');
+
+const NOW = "strftime('%Y-%m-%dT%H:%M:%fZ','now')";
+
+function createItemService(db, { today, history }) {
+  const row = (id) => db.prepare('SELECT * FROM items WHERE id = ?').get(id);
+
+  function load(id) {
+    const it = row(id);
+    if (!it) throw notFound('물품');
+    return it;
+  }
+
+  function activeOffice(officeId) {
+    return db.prepare('SELECT * FROM offices WHERE id = ? AND is_active = 1').get(Number(officeId));
+  }
+
+  function validate(b, { requireOffice = true } = {}) {
+    check([
+      ['title', len(b.title, 1, 50), '물품명을 1~50자로 입력하세요.'],
+      ['category', CATEGORIES.includes(b.category), '분류를 선택하세요.'],
+      ['found_place', len(b.found_place, 1, 100), '습득 장소를 입력하세요.'],
+      ['found_at', isValidDate(b.found_at), '습득일을 YYYY-MM-DD로 입력하세요.'],
+      ['found_at', !isValidDate(b.found_at) || b.found_at <= today(), '습득일은 미래일 수 없습니다.'],
+      ['office_id', !requireOffice || Boolean(activeOffice(b.office_id)), '맡길 학부사무실을 선택하세요.'],
+      ['public_desc', optLen(b.public_desc, 500), '공개 설명은 500자 이하입니다.'],
+      ['secret_note', optLen(b.secret_note, 500), '비공개 특징은 500자 이하입니다.'],
+    ]);
+    return {
+      title: str(b.title), category: b.category, found_place: str(b.found_place), found_at: b.found_at,
+      office_id: Number(b.office_id), public_desc: str(b.public_desc), secret_note: str(b.secret_note),
+    };
+  }
+
+  function insert(v, { status, finderId, registeredBy }) {
+    const info = db
+      .prepare(
+        `INSERT INTO items (title, category, found_place, found_at, office_id, public_desc, secret_note, status, finder_id, registered_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(v.title, v.category, v.found_place, v.found_at, v.office_id, v.public_desc, v.secret_note, status, finderId, registeredBy);
+    return Number(info.lastInsertRowid);
+  }
+
+  // 습득자(학생)가 가까운 학부사무실에 맡기기를 등록한다. 담당자가 접수하기 전까지 공개되지 않는다.
+  function deposit(user, body = {}) {
+    const v = validate(body);
+    return transaction(db, () => {
+      const id = insert(v, { status: 'DEPOSIT_REQUESTED', finderId: user.id, registeredBy: user.id });
+      history.add('ITEM', id, { action: 'DEPOSIT', to: 'DEPOSIT_REQUESTED', actorId: user.id });
+      return row(id);
+    });
+  }
+
+  return { load, deposit };
+}
+
+module.exports = { createItemService };
