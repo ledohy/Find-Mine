@@ -26,3 +26,24 @@ CREATE TABLE IF NOT EXISTS users (
   office_id     INTEGER REFERENCES offices(id),
   created_at    TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
+
+-- 습득물. 습득자가 사무실에 맡기기를 등록하면 DEPOSIT_REQUESTED, 사무실 담당자가 접수하면 STORED.
+-- secret_note는 담당자만 볼 수 있는 본인 확인용 특징이다.
+CREATE TABLE IF NOT EXISTS items (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  title         TEXT    NOT NULL,
+  category      TEXT    NOT NULL,
+  found_place   TEXT    NOT NULL,
+  found_at      TEXT    NOT NULL,
+  office_id     INTEGER NOT NULL REFERENCES offices(id),
+  public_desc   TEXT    NOT NULL DEFAULT '',
+  secret_note   TEXT    NOT NULL DEFAULT '',
+  status        TEXT    NOT NULL DEFAULT 'STORED'
+                CHECK (status IN ('DEPOSIT_REQUESTED','DEPOSIT_REJECTED','DEPOSIT_CANCELED','STORED','RESERVED','RETURNED','DISPOSED')),
+  finder_id     INTEGER REFERENCES users(id),
+  registered_by INTEGER NOT NULL REFERENCES users(id),
+  created_at    TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  updated_at    TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+CREATE INDEX IF NOT EXISTS idx_items_status ON items(status, category);
+CREATE INDEX IF NOT EXISTS idx_items_office ON items(office_id, status);
