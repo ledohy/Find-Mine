@@ -734,10 +734,15 @@ async function route() {
   for (const [pattern, view] of routes) {
     const m = path.match(pattern);
     if (!m) continue;
+    $view.setAttribute('aria-busy', 'true');
+    const slow = setTimeout(() => $view.replaceChildren(h('div', { class: 'card empty' }, '불러오는 중…')), 300);
     try {
       $view.replaceChildren(await view(query, ...m.slice(1)));
     } catch (e) {
       $view.replaceChildren(h('div', { class: 'card empty' }, e.message));
+    } finally {
+      clearTimeout(slow);
+      $view.removeAttribute('aria-busy');
     }
     return;
   }
