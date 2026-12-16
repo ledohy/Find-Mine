@@ -6,6 +6,7 @@ const { createOfficeService } = require('./services/offices');
 const { createHistoryService } = require('./services/history');
 const { createItemService } = require('./services/items');
 const { createClaimService } = require('./services/claims');
+const { createReportService } = require('./services/reports');
 
 function createApp({ db, jwtSecret, jwtExpiresIn, today = todayKST } = {}) {
   if (!jwtSecret) throw new Error('jwtSecret이 필요합니다(JWT_SECRET 환경변수).');
@@ -14,6 +15,7 @@ function createApp({ db, jwtSecret, jwtExpiresIn, today = todayKST } = {}) {
   const history = createHistoryService(db);
   const items = createItemService(db, { today, history });
   const claims = createClaimService(db, { history });
+  const reports = createReportService(db, { today, history });
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '20kb' }));
@@ -124,6 +126,10 @@ function createApp({ db, jwtSecret, jwtExpiresIn, today = todayKST } = {}) {
 
   app.post('/api/offices/:id/deactivate', role('ADMIN'), (req, res) => res.json({ office: offices.setActive(id(req), false) }));
   app.post('/api/offices/:id/activate', role('ADMIN'), (req, res) => res.json({ office: offices.setActive(id(req), true) }));
+
+  // ---- 분실 신고 ----
+  app.post('/api/reports', role('USER'), (req, res) => res.status(201).json({ report: reports.create(req.user, body(req)) }));
+  app.get('/api/reports/me', role('USER'), (req, res) => res.json({ reports: reports.listMine(req.user) }));
 
   app.use('/api', (_req, _res, next) => next(new AppError(404, 'NOT_FOUND', '없는 API입니다.')));
 
