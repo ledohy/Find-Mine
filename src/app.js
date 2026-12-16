@@ -33,6 +33,9 @@ function createApp({ db, jwtSecret, jwtExpiresIn } = {}) {
       if (err.fields) error.fields = err.fields;
       return res.status(err.status).json({ error });
     }
+    if (err.type === 'entity.parse.failed') {
+      return res.status(400).json({ error: { code: 'BAD_INPUT', message: '요청 본문이 올바른 JSON이 아닙니다.' } });
+    }
     console.error(err);
     res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: '서버 오류가 발생했습니다. 변경 사항은 저장되지 않았습니다.' } });
   });
