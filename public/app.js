@@ -34,6 +34,43 @@ async function api(method, url, body) {
   return data;
 }
 
+function flash(msg, isError = false) {
+  const box = document.getElementById('flash');
+  box.replaceChildren(h('div', { class: 'msg' + (isError ? ' error' : '') }, msg));
+  clearTimeout(flash.t);
+  flash.t = setTimeout(() => box.replaceChildren(), 6000);
+}
+
+// 폼 제출: 기본 동작을 막고 입력값을 객체로 넘긴다. 오류는 안내 메시지로 보여 준다.
+function onSubmit(form, fn) {
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try { await fn(Object.fromEntries(new FormData(form).entries())); }
+    catch (err) { flash(err.message, true); }
+  });
+  return form;
+}
+const field = (label, input) => h('label', {}, label, input);
+const isRole = (...roles) => state.user && roles.includes(state.user.role);
+const home = () => (isRole('STAFF', 'ADMIN') ? '#/office' : '#/items');
+
+// ---------- 로그인·회원가입 ----------
+function viewLogin() {
+  const form = onSubmit(h('form', { class: 'stack' },
+    field('학번 또는 학교 이메일', h('input', { name: 'id', required: true, autocomplete: 'username', placeholder: '202412345 또는 id@jbnu.ac.kr' })),
+    field('비밀번호', h('input', { name: 'password', type: 'password', required: true, autocomplete: 'current-password' })),
+    h('button', { type: 'submit' }, '로그인')), async (data) => {
+    const { token, user } = await api('POST', '/api/auth/login', data);
+    localStorage.setItem(TOKEN_KEY, token);
+    state.user = user;
+    location.hash = home();
+  });
+  return h('div', { class: 'card', style: 'max-width:460px;margin:0 auto' },
+    h('h1', {}, '로그인'), form,
+    h('p', { class: 'muted' }, '계정이 없나요? ', h('a', { href: '#/signup' }, '회원가입')));
+}
+page(/^\/login$/, viewLogin);
+
 // ---------- 라우터 ----------
 const routes = [];
 const page = (pattern, view) => routes.push([pattern, view]);
