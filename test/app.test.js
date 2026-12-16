@@ -31,3 +31,10 @@ test('화면(index.html)과 지도 라이브러리를 같은 서버에서 제공
   assert.match(html.text, /JBNU 분실물 찾기/);
   await request(t.app).get('/vendor/leaflet/leaflet.js').expect(200);
 });
+
+test('20KB를 넘는 요청 본문은 413과 안내 메시지를 돌려준다', async () => {
+  const t = setup();
+  const res = await request(t.app).post('/api/auth/signup').set('Content-Type', 'application/json')
+    .send(JSON.stringify({ name: 'x'.repeat(30000) })).expect(413);
+  assert.equal(res.body.error.code, 'TOO_LARGE');
+});
