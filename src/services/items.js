@@ -203,8 +203,15 @@ function createItemService(db, { today, history }) {
       const it = load(id);
       requireManager(user, it);
       if (it.status !== 'STORED') throw invalidState('보관 중인 물품만 폐기할 수 있습니다.');
-      history.change('ITEM', it, 'DISPOSED', user.id, 'DISPOSE', { reason: str(reason) || '보관 기한 경과' });
-      return row(id);
+      const why = str(reason) || '보관 기한 경과';
+      const causeId = history.change('ITEM', it, 'DISPOSED', user.id, 'DISPOSE', { reason: why });
+      // 대기 중인 소유 신청은 함께 거절한다(한 트랜잭션).
+      const pending = db.prepare(`SELECT * FROM claims WHERE item_id = ? AND status = 'REQUESTED'`).all(id);
+      const msg = `물품 폐기: ${why}`;
+      for (const c of pending) {
+        history.change('CLAIM', c, 'REJECTED', user.id, 'AUTO_REJECT', { reason: msg, causeId, extra: { reject_reason: msg } });
+      }
+      return { ...row(id), rejected_claims: pending.length };
     });
   }
 

@@ -175,3 +175,12 @@ test('같은 물품의 서로 다른 신청을 동시에 승인해도 하나만 
   assert.deepEqual([r1.status, r2.status].sort(), [200, 409]);
   assert.equal(c.count(`SELECT COUNT(*) n FROM claims WHERE status='APPROVED'`), 1);
 });
+
+test('물품을 폐기하면 대기 중인 소유 신청이 함께 거절된다', async () => {
+  const c = await ctx();
+  const a = (await c.apply(c.kim)).body.claim.id;
+  const b = (await c.apply(c.lee)).body.claim.id;
+  const res = await c.engStaff.post(`/api/items/${c.itemId}/dispose`).send({ reason: '보관 기한 경과' }).expect(200);
+  assert.equal(res.body.item.rejected_claims, 2);
+  assert.deepEqual([a, b].map(c.claimStatus), ['REJECTED', 'REJECTED']);
+});
