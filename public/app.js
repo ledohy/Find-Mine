@@ -305,7 +305,10 @@ async function viewMy() {
     h('td', {}, h('a', { href: `#/claims/${c.id}` }, `#${c.id}`)),
     h('td', {}, c.item_title),
     h('td', {}, c.office_name),
-    h('td', {}, claimBadge(c.status), c.reject_reason ? h('div', { class: 'muted' }, `사유: ${c.reject_reason}`) : null),
+    h('td', {}, claimBadge(c.status), c.reject_reason ? h('div', { class: 'muted' }, `사유: ${c.reject_reason}`) : null,
+      c.status === 'APPROVED'
+        ? h('div', { class: 'pickup' }, `${c.office_building} ${c.office_room || ''} · ${c.office_hours} · ☎ ${c.office_phone || '-'}에서 학생증을 들고 수령하세요.`)
+        : null),
     h('td', {}, h('div', { class: 'actions' }, c.status === 'REQUESTED' ? [
       action('연락처 수정', async () => {
         const contact = window.prompt('새 연락처', c.contact); if (contact === null) return;
