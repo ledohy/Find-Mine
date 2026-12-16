@@ -97,3 +97,14 @@ CREATE TABLE IF NOT EXISTS lost_reports (
   updated_at  TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 CREATE INDEX IF NOT EXISTS idx_reports_user ON lost_reports(user_id, status);
+
+-- 학과(학부) 목록: 학생이 "내 학과/가까운 학과"로 맡길 사무실을 찾을 수 있게 단과대학 사무실과 연결한다.
+-- office_id가 없으면 본부 소속 등 단과대학 사무실이 없는 학과(가까운 사무실 아무 곳에 맡김).
+CREATE TABLE IF NOT EXISTS departments (
+  id        INTEGER PRIMARY KEY AUTOINCREMENT,
+  name      TEXT NOT NULL,
+  college   TEXT NOT NULL,
+  campus    TEXT NOT NULL DEFAULT '전주' CHECK (campus IN ('전주', '익산')),
+  office_id INTEGER REFERENCES offices(id),
+  UNIQUE (college, name)
+);
