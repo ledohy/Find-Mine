@@ -132,9 +132,15 @@ const ITEM_STATUS = {
 };
 const itemBadge = (s) => h('span', { class: `badge i-${s}` }, ITEM_STATUS[s] || s);
 
+// 습득일로부터 며칠 지났는지(보관 기간 안내)
+function daysSince(date) {
+  return Math.round((Date.parse(state.today + 'T00:00:00Z') - Date.parse(date + 'T00:00:00Z')) / 86400000);
+}
+
 function itemCard(it) {
+  const d = daysSince(it.found_at);
   return h('div', { class: 'card item' },
-    h('div', { class: 'muted' }, `${it.category} · ${it.found_at} 습득`),
+    h('div', { class: 'muted' }, `${it.category} · ${it.found_at} 습득 · ${d === 0 ? '오늘' : `${d}일 전`}`),
     h('h2', { style: 'margin:2px 0 4px' }, it.title),
     h('p', { class: 'muted', style: 'margin:0' }, `${it.found_place}에서 발견`),
     h('p', {}, it.public_desc || ''),
