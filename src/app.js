@@ -10,7 +10,7 @@ const { createItemService } = require('./services/items');
 const { createClaimService } = require('./services/claims');
 const { createReportService } = require('./services/reports');
 
-function createApp({ db, jwtSecret, jwtExpiresIn, today = todayKST } = {}) {
+function createApp({ db, jwtSecret, jwtExpiresIn, today = todayKST, log = false } = {}) {
   if (!jwtSecret) throw new Error('jwtSecret이 필요합니다(JWT_SECRET 환경변수).');
   const auth = createAuthService(db, { jwtSecret, expiresIn: jwtExpiresIn });
   const offices = createOfficeService(db);
@@ -22,6 +22,15 @@ function createApp({ db, jwtSecret, jwtExpiresIn, today = todayKST } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '20kb' }));
+
+  // 요청 로그: 메서드 경로 상태 처리시간(ms). 테스트에서는 끈다.
+  if (log) {
+    app.use('/api', (req, res, next) => {
+      const t0 = Date.now();
+      res.on('finish', () => console.log(`${new Date().toISOString()} ${req.method} ${req.originalUrl} ${res.statusCode} ${Date.now() - t0}ms`));
+      next();
+    });
+  }
 
   // 기본 보안 헤더
   app.use((_req, res, next) => {
