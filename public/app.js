@@ -76,7 +76,7 @@ function logout() {
 function renderHeader() {
   const links = !state.user ? [] : isRole('STAFF', 'ADMIN')
     ? [['#/office', '사무실 업무'], ['#/items', '습득물 보기'], ...(isRole('ADMIN') ? [['#/admin', '관리']] : [])]
-    : [['#/items', '습득물 찾기'], ['#/deposit', '주운 물건 맡기기'], ['#/reports', '분실 신고'], ['#/my', '내 신청']];
+    : [['#/items', '습득물 찾기'], ['#/deposit', '주운 물건 맡기기'], ['#/reports', '분실 신고'], ['#/my', '내 신청'], ['#/my-deposits', '내가 맡긴 물건']];
   document.getElementById('nav').replaceChildren(...links.map(([href, t]) =>
     h('a', { href, class: location.hash.startsWith(href) ? 'active' : null }, t)));
   const roleName = { USER: '학생', STAFF: '사무실 담당자', ADMIN: '관리자' };
@@ -311,6 +311,23 @@ async function viewDeposit() {
     h('div', { class: 'card' }, form));
 }
 page(/^\/deposit$/, viewDeposit);
+
+async function viewMyDeposits() {
+  const { items } = await api('GET', '/api/items/deposits/me');
+  const rows = items.map((it) => h('tr', {},
+    h('td', {}, h('a', { href: `#/items/${it.id}` }, it.title)),
+    h('td', {}, it.office_name),
+    h('td', {}, it.found_at),
+    h('td', {}, itemBadge(it.status)),
+    h('td', {}, it.status === 'DEPOSIT_REQUESTED' ? action('취소', async () => {
+      if (!window.confirm('맡기기를 취소할까요?')) return;
+      await api('POST', `/api/items/${it.id}/cancel-deposit`, {}); flash('취소했습니다.'); route();
+    }, 'danger') : null)));
+  return h('div', {}, h('h1', {}, '내가 맡긴 물건'),
+    h('p', {}, h('a', { href: '#/deposit' }, '+ 새로 맡기기')),
+    table(['물품', '사무실', '주운 날짜', '상태', ''], rows, '맡긴 물건이 없습니다.'));
+}
+page(/^\/my-deposits$/, viewMyDeposits);
 
 // ---------- 라우터 ----------
 const routes = [];
