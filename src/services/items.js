@@ -55,7 +55,26 @@ function createItemService(db, { today, history }) {
     });
   }
 
-  return { load, deposit };
+  // 관리 권한: 관리자 또는 그 물품을 보관하는 사무실의 담당자
+  function canManage(user, officeId) {
+    return user.role === 'ADMIN' || (user.role === 'STAFF' && user.office_id === officeId);
+  }
+  function requireManager(user, item) {
+    if (!canManage(user, item.office_id)) throw forbidden('이 물품을 보관하는 사무실의 담당자만 할 수 있습니다.');
+  }
+
+  // 담당자가 사무실에 직접 들어온 습득물을 등록한다(바로 STORED). 담당자는 자기 사무실에만 등록할 수 있다.
+  function register(user, body = {}) {
+    const officeId = user.role === 'STAFF' ? user.office_id : body.office_id;
+    const v = validate({ ...body, office_id: officeId });
+    return transaction(db, () => {
+      const id = insert(v, { status: 'STORED', finderId: null, registeredBy: user.id });
+      history.add('ITEM', id, { action: 'REGISTER', to: 'STORED', actorId: user.id });
+      return row(id);
+    });
+  }
+
+  return { load, deposit, canManage, register };
 }
 
 module.exports = { createItemService };
