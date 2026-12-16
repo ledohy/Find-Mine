@@ -86,7 +86,18 @@ function createAuthService(db, { jwtSecret, expiresIn = '8h' } = {}) {
     return publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(userId));
   }
 
-  return { signup, login, userFromToken, listUsers, setRole };
+  // 본인 비밀번호 변경: 현재 비밀번호 확인 후 새 해시 저장
+  function changePassword(userId, { current, next } = {}) {
+    const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
+    check([
+      ['current', typeof current === 'string' && bcrypt.compareSync(current, user.password_hash), '현재 비밀번호가 올바르지 않습니다.'],
+      ['next', typeof next === 'string' && next.length >= 8 && next.length <= 72, '새 비밀번호는 8~72자입니다.'],
+      ['next', next !== current, '새 비밀번호가 현재 비밀번호와 같습니다.'],
+    ]);
+    db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(bcrypt.hashSync(next, 10), userId);
+  }
+
+  return { signup, login, userFromToken, listUsers, setRole, changePassword };
 }
 
 module.exports = { createAuthService, publicUser };

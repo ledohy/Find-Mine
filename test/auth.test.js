@@ -91,3 +91,14 @@ test('같은 아이디로 5번 연속 로그인에 실패하면 6번째는 429�
   assert.equal(res.body.error.code, 'TOO_MANY_ATTEMPTS');
   await t.student(); // 다른 계정은 정상 로그인
 });
+
+test('비밀번호 변경: 현재 비밀번호가 맞아야 하고, 바꾼 뒤에는 새 비밀번호로만 로그인된다', async () => {
+  const t = setup();
+  await signup(t.app, valid).expect(201);
+  const a = await t.login('202219423', 'password123');
+  await a.post('/api/auth/password').send({ current: 'wrong', next: 'newpass1234' }).expect(400);
+  await a.post('/api/auth/password').send({ current: 'password123', next: 'short' }).expect(400);
+  await a.post('/api/auth/password').send({ current: 'password123', next: 'newpass1234' }).expect(200);
+  await request(t.app).post('/api/auth/login').send({ id: '202219423', password: 'password123' }).expect(401);
+  await t.login('202219423', 'newpass1234');
+});

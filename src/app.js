@@ -77,6 +77,10 @@ function createApp({ db, jwtSecret, jwtExpiresIn, today = todayKST, log = false 
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
 
   // ---- 인증 ----
+  app.post('/api/auth/password', login, (req, res) => {
+    auth.changePassword(req.user.id, body(req));
+    res.json({ ok: true });
+  });
   app.get('/api/auth/me', (req, res) => res.json({ user: req.user, today: today(), categories: CATEGORIES }));
   app.post('/api/auth/login', (req, res) => {
     const key = String(body(req).id || '').trim().toLowerCase();
