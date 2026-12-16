@@ -71,3 +71,15 @@ test('담당자는 사무실을 옮길 수 없지만 관리자는 옮길 수 있
   await a.patch(`/api/items/${id}`).send({ office_id: c.lib }).expect(200);
   assert.equal(c.db.prepare('SELECT office_id FROM items WHERE id=?').get(id).office_id, c.lib);
 });
+
+test('신청 기록이 있는 물품은 삭제되지 않고(409), 없는 물품은 삭제된다', async () => {
+  const c = await ctx();
+  const used = await c.storedItem(c.engStaff, c.eng);
+  const fresh = await c.storedItem(c.engStaff, c.eng, { title: '오등록' });
+  await c.s.post(`/api/items/${used}/claims`).send({ proof_text: '노란 별 스티커가 있어요', contact: '010' }).expect(201);
+  const res = await c.engStaff.delete(`/api/items/${used}`).expect(409);
+  assert.match(res.body.error.message, /폐기/);
+  await c.libStaff.delete(`/api/items/${fresh}`).expect(403);
+  await c.engStaff.delete(`/api/items/${fresh}`).expect(204);
+  assert.equal(c.count('SELECT COUNT(*) n FROM items WHERE id = ?', fresh), 0);
+});

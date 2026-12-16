@@ -221,7 +221,21 @@ function createItemService(db, { today, history }) {
     return history.list('ITEM', id);
   }
 
-  return { load, deposit, canManage, register, receive, rejectDeposit, cancelDeposit, myDeposits, officeQueue, list, get, update, dispose, itemHistory };
+  // 삭제: 오등록 정정용. 신청 기록이 없고 아직 보관 단계(접수 대기·보관 중)일 때만. 그 외에는 폐기를 안내한다.
+  function remove(user, id) {
+    transaction(db, () => {
+      const it = load(id);
+      requireManager(user, it);
+      const used = db.prepare('SELECT COUNT(*) AS n FROM claims WHERE item_id = ?').get(id).n;
+      if (used > 0 || !['STORED', 'DEPOSIT_REQUESTED'].includes(it.status)) {
+        throw invalidState('신청 기록이 있거나 처리된 물품은 삭제할 수 없습니다. 폐기 처리를 사용하세요.');
+      }
+      db.prepare(`DELETE FROM history WHERE entity_type = 'ITEM' AND entity_id = ?`).run(id);
+      db.prepare('DELETE FROM items WHERE id = ?').run(id);
+    });
+  }
+
+  return { load, deposit, canManage, register, receive, rejectDeposit, cancelDeposit, myDeposits, officeQueue, list, get, update, dispose, itemHistory, remove };
 }
 
 module.exports = { createItemService };
