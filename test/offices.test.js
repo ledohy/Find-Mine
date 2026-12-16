@@ -113,3 +113,15 @@ test('학과 목록: 단과대학 사무실과 함께 나오고, 검색되며, �
   t.db.prepare('UPDATE offices SET is_active = 0 WHERE id = ?').run(eng);
   assert.equal((await user.get('/api/departments?q=전자')).body.departments[0].office_id, null);
 });
+
+test('관리자는 사무실 좌표만 따로 고칠 수 있고, 범위를 벗어나면 400', async () => {
+  const t = setup();
+  const id = t.office();
+  const admin = await t.admin();
+  const res = await admin.patch(`/api/offices/${id}`).send({ lat: 35.8471, lng: 127.1299 }).expect(200);
+  assert.equal(res.body.office.lat, 35.8471);
+  assert.equal(res.body.office.name, '공과대학 학부사무실');
+  await admin.patch(`/api/offices/${id}`).send({ lat: 999 }).expect(400);
+  const student = await t.student();
+  await student.patch(`/api/offices/${id}`).send({ lat: 35.84 }).expect(403);
+});
