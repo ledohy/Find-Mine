@@ -252,6 +252,36 @@ async function viewMy() {
 }
 page(/^\/my$/, viewMy);
 
+// ---------- 이력 표 (물품·신청·신고 공통) ----------
+const ACTION = {
+  DEPOSIT: '맡기기 등록', REGISTER: '담당자 등록', RECEIVE: '접수', REJECT_DEPOSIT: '접수 거절', CANCEL_DEPOSIT: '맡기기 취소',
+  DISPOSE: '폐기', RESERVE: '반환 예정', RETURN: '반환', RESTORE: '다시 보관',
+  APPLY: '소유 신청', CANCEL: '취소', APPROVE: '승인', REJECT: '거절', AUTO_REJECT: '자동 거절', COMPLETE: '수령 확인', REVOKE: '회수',
+  REPORT: '분실 신고', CLOSE: '신고 종료', RESOLVE: '찾음',
+};
+const kst = (iso) => new Date(iso).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', hour12: false });
+function historyTable(list) {
+  return table(['시각', '처리', '처리자', '사유'], list.map((x) => h('tr', {},
+    h('td', {}, kst(x.created_at)), h('td', {}, ACTION[x.action] || x.action),
+    h('td', {}, x.actor_name), h('td', {}, x.reason || ''))), '이력이 없습니다.');
+}
+
+async function viewClaim(_q, id) {
+  const { claim: c, history } = await api('GET', `/api/claims/${id}`);
+  return h('div', {},
+    h('p', {}, h('a', { href: isRole('USER') ? '#/my' : '#/office/claims' }, '← 목록')),
+    h('h1', {}, `소유 신청 #${c.id} · ${c.item_title}`),
+    h('div', { class: 'card' },
+      h('p', {}, '상태: ', claimBadge(c.status), ' · 물품: ', itemBadge(c.item_status)),
+      h('p', {}, '보관: ', c.office_name),
+      h('p', {}, '신청자: ', `${c.user_name} (${c.user_student_no}) · 연락처 ${c.contact}`),
+      h('p', {}, '신청자가 적은 특징: ', c.proof_text),
+      c.item_secret_note ? h('p', { class: 'secret' }, '물품의 비공개 특징: ', c.item_secret_note) : null,
+      c.reject_reason ? h('p', {}, '거절 사유: ', c.reject_reason) : null),
+    h('h2', {}, '처리 이력'), historyTable(history));
+}
+page(/^\/claims\/(\d+)$/, viewClaim);
+
 // ---------- 라우터 ----------
 const routes = [];
 const page = (pattern, view) => routes.push([pattern, view]);
