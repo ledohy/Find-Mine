@@ -96,3 +96,20 @@ test('관리자 통계: 상태별 개수와 사무실별 보관 현황, 학생�
   assert.equal(res.body.offices[0].stored, 2);
   assert.equal(res.body.offices[0].waiting, 1);
 });
+
+test('학과 목록: 단과대학 사무실과 함께 나오고, 검색되며, 운영 중지 사무실은 연결이 빠진다', async () => {
+  const t = setup();
+  const eng = t.office('공과대학 학부사무실');
+  const ins = t.db.prepare('INSERT INTO departments (name, college, office_id) VALUES (?, ?, ?)');
+  ins.run('전자공학부', '공과대학', eng);
+  ins.run('한옥학과', '본부(단과대학 미소속)', null);
+  const user = await t.student();
+  await request(t.app).get('/api/departments').expect(401);
+  const all = (await user.get('/api/departments').expect(200)).body.departments;
+  assert.equal(all.length, 2);
+  assert.equal(all.find((d) => d.name === '전자공학부').office_name, '공과대학 학부사무실');
+  assert.equal(all.find((d) => d.name === '한옥학과').office_id, null);
+  assert.deepEqual((await user.get('/api/departments?q=전자').expect(200)).body.departments.map((d) => d.name), ['전자공학부']);
+  t.db.prepare('UPDATE offices SET is_active = 0 WHERE id = ?').run(eng);
+  assert.equal((await user.get('/api/departments?q=전자')).body.departments[0].office_id, null);
+});

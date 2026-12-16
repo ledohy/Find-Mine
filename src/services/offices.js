@@ -88,7 +88,24 @@ function createOfficeService(db) {
     });
   }
 
-  return { get, list, create, update, validate, setActive };
+  // 학과 목록(단과대학 순). 운영 중지된 사무실에 연결된 학과는 사무실 없음으로 보여 준다.
+  function departments({ q } = {}) {
+    const cond = [];
+    const params = [];
+    if (q) { cond.push('(d.name LIKE ? OR d.college LIKE ?)'); const like = `%${String(q).trim()}%`; params.push(like, like); }
+    return db
+      .prepare(
+        `SELECT d.id, d.name, d.college, d.campus,
+                CASE WHEN o.is_active = 1 THEN o.id END AS office_id,
+                CASE WHEN o.is_active = 1 THEN o.name END AS office_name
+         FROM departments d LEFT JOIN offices o ON o.id = d.office_id
+         ${cond.length ? 'WHERE ' + cond.join(' AND ') : ''}
+         ORDER BY d.campus DESC, d.college, d.name`
+      )
+      .all(...params);
+  }
+
+  return { get, list, create, update, validate, setActive, departments };
 }
 
 module.exports = { createOfficeService };

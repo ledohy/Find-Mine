@@ -106,6 +106,7 @@ function createApp({ db, jwtSecret, jwtExpiresIn, today = todayKST, log = false,
   );
 
   // ---- 학부사무실 ----
+  app.get('/api/departments', login, (req, res) => res.json({ departments: offices.departments(req.query) }));
   app.get('/api/offices', login, (req, res) =>
     res.json({ offices: offices.list({ includeInactive: req.user.role === 'ADMIN' && req.query.all === '1' }) })
   );
