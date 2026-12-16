@@ -1,11 +1,12 @@
 const bcrypt = require('bcryptjs');
-const { duplicate } = require('../errors');
+const jwt = require('jsonwebtoken');
+const { duplicate, unauthorized, badInput } = require('../errors');
 const { check, str, len } = require('../validate');
 const { STUDENT_NO_RE, JBNU_EMAIL_RE } = require('../rules');
 
 const publicUser = (u) => u && { id: u.id, student_no: u.student_no, email: u.email, name: u.name, role: u.role };
 
-function createAuthService(db) {
+function createAuthService(db, { jwtSecret, expiresIn = '8h' } = {}) {
   function signup(body = {}) {
     const { student_no, email, password, name } = body;
     check([
@@ -23,7 +24,21 @@ function createAuthService(db) {
     return publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(info.lastInsertRowid));
   }
 
-  return { signup };
+  // 학번 또는 학교 이메일 + 비밀번호로 로그인한다.
+  function login({ id, password } = {}) {
+    if (typeof id !== 'string' || typeof password !== 'string' || !id || !password) {
+      throw badInput('학번(또는 이메일)과 비밀번호를 입력하세요.');
+    }
+    const user = db.prepare('SELECT * FROM users WHERE student_no = ? OR email = ?').get(id.trim(), id.trim());
+    // 아이디와 비밀번호 중 무엇이 틀렸는지 밝히지 않는다.
+    if (!user || !bcrypt.compareSync(password, user.password_hash)) {
+      throw unauthorized('학번(이메일) 또는 비밀번호가 올바르지 않습니다.');
+    }
+    const token = jwt.sign({ sub: String(user.id) }, jwtSecret, { algorithm: 'HS256', expiresIn });
+    return { token, user: publicUser(user) };
+  }
+
+  return { signup, login };
 }
 
 module.exports = { createAuthService, publicUser };

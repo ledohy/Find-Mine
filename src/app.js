@@ -2,8 +2,9 @@ const express = require('express');
 const { AppError } = require('./errors');
 const { createAuthService } = require('./services/auth');
 
-function createApp({ db } = {}) {
-  const auth = createAuthService(db);
+function createApp({ db, jwtSecret, jwtExpiresIn } = {}) {
+  if (!jwtSecret) throw new Error('jwtSecret이 필요합니다(JWT_SECRET 환경변수).');
+  const auth = createAuthService(db, { jwtSecret, expiresIn: jwtExpiresIn });
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '20kb' }));
@@ -11,6 +12,7 @@ function createApp({ db } = {}) {
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
 
   // ---- 인증 ----
+  app.post('/api/auth/login', (req, res) => res.json(auth.login(req.body || {})));
   app.post('/api/auth/signup', (req, res) => res.status(201).json({ user: auth.signup(req.body || {}) }));
 
   app.use('/api', (_req, _res, next) => next(new AppError(404, 'NOT_FOUND', '없는 API입니다.')));
