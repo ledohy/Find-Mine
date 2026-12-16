@@ -174,39 +174,20 @@ const CAMPUS_CENTER = [35.8465, 127.1310]; // 전북대 전주캠퍼스
 
 // 한 지점만 보여 주는 작은 지도(상세 화면의 보관 위치)
 function miniMap(lat, lng, label) {
-  const box = h('div', { class: 'map mini' });
-  setTimeout(() => {
-    if (!window.L || lat == null) return;
-    const map = L.map(box, { scrollWheelZoom: false }).setView([lat, lng], 17);
-    baseLayer(map);
-    L.marker([lat, lng], { title: label }).addTo(map).bindTooltip(label, { permanent: true, direction: 'top' });
-  }, 0);
-  return box;
-}
-
-// OpenStreetMap 타일 레이어(지도 3곳에서 같이 쓴다)
-function baseLayer(map) {
-  return L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19, attribution: '&copy; OpenStreetMap contributors',
-  }).addTo(map);
+  if (lat == null) return null;
+  return MapKit.draw(h('div', { class: 'map mini' }), { center: [lat, lng], spot: true, scroll: false },
+    (m) => m.label({ lat, lng, text: label }));
 }
 
 // 사무실마다 마커를 놓고, 보관 중인 물건 수를 표시한다.
 function officeMap(offices, { category } = {}) {
-  const box = h('div', { id: 'map', class: 'map' });
-  // 요소가 화면에 붙은 뒤에 지도를 그린다.
-  setTimeout(() => {
-    if (!window.L) { box.replaceChildren(h('div', { class: 'empty' }, '지도를 불러오지 못했습니다.')); return; }
-    const map = L.map(box).setView(CAMPUS_CENTER, 16);
-    baseLayer(map);
-    if (offices.length) map.fitBounds(offices.map((o) => [o.lat, o.lng]), { padding: [40, 40], maxZoom: 17 });
+  return MapKit.draw(h('div', { id: 'map', class: 'map' }), { center: CAMPUS_CENTER }, (m) => {
+    m.fit(offices.map((o) => [o.lat, o.lng]));
     for (const o of offices) {
       const n = category ? (o.categories[category] || 0) : o.stored_count;
-      const icon = L.divIcon({ className: 'pin' + (n ? '' : ' zero'), html: `<span>${n}</span>`, iconSize: [34, 34] });
-      L.marker([o.lat, o.lng], { icon, title: o.name }).addTo(map).bindPopup(officePopup(o));
+      m.countPin({ lat: o.lat, lng: o.lng, n, title: o.name, popup: officePopup(o) });
     }
-  }, 0);
-  return box;
+  });
 }
 function withParam(query, key, value) {
   const q = new URLSearchParams(query);
@@ -638,18 +619,10 @@ async function viewAdminOffices() {
     await api('POST', '/api/offices', data); flash('사무실을 등록했습니다.'); route();
   });
   // 지도를 클릭해 좌표를 고른다.
-  const pick = h('div', { class: 'map small' });
-  setTimeout(() => {
-    if (!window.L) return;
-    const map = L.map(pick).setView(CAMPUS_CENTER, 16);
-    baseLayer(map);
-    let marker = null;
-    for (const o of offices) L.circleMarker([o.lat, o.lng], { radius: 6 }).addTo(map).bindTooltip(o.name);
-    map.on('click', (e) => {
-      latIn.value = e.latlng.lat.toFixed(6); lngIn.value = e.latlng.lng.toFixed(6);
-      if (marker) marker.setLatLng(e.latlng); else marker = L.marker(e.latlng).addTo(map);
-    });
-  }, 0);
+  const pick = MapKit.draw(h('div', { class: 'map small' }), { center: CAMPUS_CENTER }, (m) => {
+    for (const o of offices) m.dot({ lat: o.lat, lng: o.lng, title: o.name });
+    m.onPick((lat, lng) => { latIn.value = lat.toFixed(6); lngIn.value = lng.toFixed(6); });
+  });
   const rows = offices.map((o) => h('tr', {},
     h('td', {}, o.name, h('div', { class: 'muted' }, `${o.building} ${o.room}`)),
     h('td', {}, o.phone || '-', h('div', { class: 'muted' }, o.hours)),
