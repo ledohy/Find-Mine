@@ -196,7 +196,20 @@ function createClaimService(db, { history }) {
     });
   }
 
-  return { load, detail, create, listMine, cancel, update, listForStaff, get, approve, reject, complete };
+  // ---- 회수 (담당자): 승인 후 찾아가지 않음 → 신청 CANCELED + 물품 다시 STORED ----
+  function revoke(user, id, reason) {
+    return transaction(db, () => {
+      const c = load(id);
+      const item = requireManager(user, c);
+      check([['reason', len(reason, 2, 200), '회수 사유를 2~200자로 입력하세요.']]);
+      requireState(c, 'REVOKE');
+      const causeId = history.change('CLAIM', c, 'CANCELED', user.id, 'REVOKE', { reason: str(reason) });
+      moveItem(item, 'STORED', user.id, 'RESTORE', { causeId });
+      return detail(id);
+    });
+  }
+
+  return { load, detail, create, listMine, cancel, update, listForStaff, get, approve, reject, complete, revoke };
 }
 
 module.exports = { createClaimService };
