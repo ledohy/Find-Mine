@@ -268,12 +268,19 @@ async function viewItemDetail(_q, id) {
         h('p', { class: 'muted' }, `${item.office_building} ${item.office_room || ''}`),
         h('p', { class: 'muted' }, `☎ ${item.office_phone || '-'} · ${item.office_hours}`),
         miniMap(item.lat, item.lng, item.office_name)),
+      item.secret_note !== undefined || item.is_finder ? await itemHistoryCard(item.id) : null,
       item.my_claim && ['REQUESTED', 'APPROVED'].includes(item.my_claim.status)
         ? h('div', { class: 'card' }, h('h2', { style: 'margin-top:0' }, '이미 신청한 물건입니다'),
           h('p', {}, '내 신청 상태: ', claimBadge(item.my_claim.status)),
           h('a', { href: `#/claims/${item.my_claim.id}` }, '내 신청 보기 →'))
         : item.is_finder ? h('div', { class: 'card empty' }, '내가 맡긴 물건입니다.')
           : item.status === 'STORED' && isRole('USER') ? await claimForm(item) : null));
+}
+
+// 담당자·습득자에게만 보이는 물품 이력
+async function itemHistoryCard(id) {
+  const { history } = await api('GET', `/api/items/${id}/history`);
+  return h('div', { class: 'card wide' }, h('h2', { style: 'margin-top:0' }, '물품 처리 이력'), historyTable(history));
 }
 
 // 소유 신청 폼: 본인만 아는 특징을 적는다. 진행 중인 내 분실 신고가 있으면 연결할 수 있다.
