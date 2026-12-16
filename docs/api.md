@@ -24,6 +24,7 @@
 | POST | `/api/auth/signup` | 누구나 | `{ student_no, email(@jbnu.ac.kr), password, name }` → 항상 USER |
 | POST | `/api/auth/login` | 누구나 | `{ id(학번 또는 이메일), password }` → `{ token, user }` |
 | GET | `/api/auth/me` | 누구나 | 현재 사용자(없으면 null), 오늘 날짜, 분류 목록 |
+| GET | `/api/config` | 누구나 | 화면 설정: `{ map: { provider: 'kakao', kakaoJsKey } }` 또는 `{ map: { provider: 'osm' } }` |
 | POST | `/api/auth/password` | 로그인 | `{ current, next }` 비밀번호 변경 |
 | GET | `/api/admin/users?q=` | ADMIN | 사용자 검색 |
 | PATCH | `/api/admin/users/:id/role` | ADMIN | `{ role, office_id? }` STAFF는 사무실 필수 |
