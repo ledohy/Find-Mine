@@ -107,7 +107,43 @@ function createClaimService(db, { history }) {
     });
   }
 
-  return { load, detail, create, listMine, cancel, update };
+  const canManage = (user, officeId) => user.role === 'ADMIN' || (user.role === 'STAFF' && user.office_id === officeId);
+  function requireManager(user, claim) {
+    const item = itemRow(claim.item_id);
+    if (!canManage(user, item.office_id)) throw forbidden('물품을 보관 중인 사무실의 담당자만 처리할 수 있습니다.');
+    return item;
+  }
+
+  // ---- 담당자: 내 사무실 물품에 들어온 신청(비교용 비공개 특징 포함) ----
+  function listForStaff(user, { status, item_id } = {}) {
+    const cond = [];
+    const params = [];
+    if (user.role === 'STAFF') { cond.push('i.office_id = ?'); params.push(user.office_id); }
+    if (status) { cond.push('c.status = ?'); params.push(String(status)); }
+    if (item_id) { cond.push('c.item_id = ?'); params.push(Number(item_id)); }
+    const where = cond.length ? 'WHERE ' + cond.join(' AND ') : '';
+    return db
+      .prepare(
+        `SELECT c.*, i.title AS item_title, i.status AS item_status, i.secret_note AS item_secret_note,
+                i.public_desc AS item_public_desc, o.name AS office_name, u.name AS user_name, u.student_no AS user_student_no
+         FROM claims c JOIN items i ON i.id = c.item_id JOIN offices o ON o.id = i.office_id JOIN users u ON u.id = c.user_id
+         ${where} ORDER BY c.id DESC`
+      )
+      .all(...params);
+  }
+
+  // ---- 상세 + 이력: 신청자 본인 또는 그 사무실 담당자 ----
+  function get(user, id) {
+    const c = load(id);
+    const item = itemRow(c.item_id);
+    const manager = canManage(user, item.office_id);
+    if (!manager && c.user_id !== user.id) throw forbidden('본인의 신청만 볼 수 있습니다.');
+    const d = detail(id);
+    if (manager) d.item_secret_note = item.secret_note;
+    return { claim: d, history: history.list('CLAIM', id) };
+  }
+
+  return { load, detail, create, listMine, cancel, update, listForStaff, get };
 }
 
 module.exports = { createClaimService };
