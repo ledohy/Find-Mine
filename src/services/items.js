@@ -99,7 +99,28 @@ function createItemService(db, { today, history }) {
     });
   }
 
-  return { load, deposit, canManage, register, receive, rejectDeposit };
+  // 습득자 본인의 맡기기 취소(접수 전까지만)
+  function cancelDeposit(user, id) {
+    return transaction(db, () => {
+      const it = load(id);
+      if (it.finder_id !== user.id) throw forbidden('본인이 등록한 맡기기만 취소할 수 있습니다.');
+      if (it.status !== 'DEPOSIT_REQUESTED') throw invalidState('이미 접수되었거나 처리된 맡기기는 취소할 수 없습니다.');
+      history.change('ITEM', it, 'DEPOSIT_CANCELED', user.id, 'CANCEL_DEPOSIT');
+      return row(id);
+    });
+  }
+
+  // 내가 맡긴 물품 목록(습득자). 비공개 특징은 습득자에게도 보여 주지 않는다.
+  function myDeposits(user) {
+    return db
+      .prepare(
+        `SELECT i.id, i.title, i.category, i.found_place, i.found_at, i.status, i.created_at, o.name AS office_name
+         FROM items i JOIN offices o ON o.id = i.office_id WHERE i.finder_id = ? ORDER BY i.id DESC`
+      )
+      .all(user.id);
+  }
+
+  return { load, deposit, canManage, register, receive, rejectDeposit, cancelDeposit, myDeposits };
 }
 
 module.exports = { createItemService };
