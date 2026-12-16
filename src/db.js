@@ -29,4 +29,7 @@ function transaction(db, fn) {
   }
 }
 
-module.exports = { openDb, transaction };
+const SQLITE_CONSTRAINT_UNIQUE = 2067;
+const isUniqueViolation = (e) => Boolean(e) && e.errcode === SQLITE_CONSTRAINT_UNIQUE;
+
+module.exports = { openDb, transaction, isUniqueViolation };

@@ -2,6 +2,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { duplicate, unauthorized, badInput } = require('../errors');
 const { check, str, len } = require('../validate');
+const { isUniqueViolation } = require('../db');
 const { STUDENT_NO_RE, JBNU_EMAIL_RE } = require('../rules');
 
 const publicUser = (u) => u && { id: u.id, student_no: u.student_no, email: u.email, name: u.name, role: u.role };
@@ -20,9 +21,16 @@ function createAuthService(db, { jwtSecret, expiresIn = '8h' } = {}) {
     const exists = db.prepare('SELECT 1 FROM users WHERE student_no = ? OR email = ?').get(student_no, email);
     if (exists) throw duplicate('이미 가입된 학번 또는 이메일입니다.');
     const hash = bcrypt.hashSync(password, 10);
-    const info = db
-      .prepare(`INSERT INTO users (student_no, email, password_hash, name, role) VALUES (?, ?, ?, ?, 'USER')`)
-      .run(student_no, email, hash, str(name));
+    let info;
+    try {
+      info = db
+        .prepare(`INSERT INTO users (student_no, email, password_hash, name, role) VALUES (?, ?, ?, ?, 'USER')`)
+        .run(student_no, email, hash, str(name));
+    } catch (e) {
+      // 검사와 INSERT 사이에 같은 학번이 가입된 경우의 최종 방어선
+      if (isUniqueViolation(e)) throw duplicate('이미 가입된 학번 또는 이메일입니다.');
+      throw e;
+    }
     return publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(info.lastInsertRowid));
   }
 
