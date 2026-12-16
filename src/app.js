@@ -16,6 +16,14 @@ function createApp({ db, jwtSecret, jwtExpiresIn } = {}) {
     next();
   });
 
+  // 상태를 바꾸는 API는 JSON 요청만 허용한다.
+  app.use('/api', (req, _res, next) => {
+    if (['POST', 'PUT', 'PATCH'].includes(req.method) && !req.is('application/json')) {
+      return next(new AppError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Content-Type: application/json 요청만 허용합니다.'));
+    }
+    next();
+  });
+
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
 
   // ---- 인증 ----
