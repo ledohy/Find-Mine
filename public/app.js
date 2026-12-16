@@ -173,10 +173,17 @@ function miniMap(lat, lng, label) {
   setTimeout(() => {
     if (!window.L || lat == null) return;
     const map = L.map(box, { scrollWheelZoom: false }).setView([lat, lng], 17);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+    baseLayer(map);
     L.marker([lat, lng], { title: label }).addTo(map).bindTooltip(label, { permanent: true, direction: 'top' });
   }, 0);
   return box;
+}
+
+// OpenStreetMap 타일 레이어(지도 3곳에서 같이 쓴다)
+function baseLayer(map) {
+  return L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap contributors',
+  }).addTo(map);
 }
 
 // 사무실마다 마커를 놓고, 보관 중인 물건 수를 표시한다.
@@ -186,9 +193,7 @@ function officeMap(offices, { category } = {}) {
   setTimeout(() => {
     if (!window.L) { box.replaceChildren(h('div', { class: 'empty' }, '지도를 불러오지 못했습니다.')); return; }
     const map = L.map(box).setView(CAMPUS_CENTER, 16);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19, attribution: '&copy; OpenStreetMap contributors',
-    }).addTo(map);
+    baseLayer(map);
     if (offices.length) map.fitBounds(offices.map((o) => [o.lat, o.lng]), { padding: [40, 40], maxZoom: 17 });
     for (const o of offices) {
       const n = category ? (o.categories[category] || 0) : o.stored_count;
@@ -577,7 +582,7 @@ async function viewAdminOffices() {
   setTimeout(() => {
     if (!window.L) return;
     const map = L.map(pick).setView(CAMPUS_CENTER, 16);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+    baseLayer(map);
     let marker = null;
     for (const o of offices) L.circleMarker([o.lat, o.lng], { radius: 6 }).addTo(map).bindTooltip(o.name);
     map.on('click', (e) => {
