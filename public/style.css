@@ -88,3 +88,5 @@ form.search input { flex:1; min-width:200px; }
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
   outline: 3px solid #f2a900; outline-offset: 2px;
 }
+.skip { position:absolute; left:-999px; top:0; background:#fff; padding:8px; z-index:2000; }
+.skip:focus { left:8px; }
