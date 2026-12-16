@@ -75,7 +75,24 @@ function createClaimService(db, { history }) {
       .all(user.id);
   }
 
-  return { load, detail, create, listMine };
+  function requireState(claim, action) {
+    if (!CLAIM_TRANSITIONS[action].from.includes(claim.status)) {
+      throw invalidState(`현재 상태(${claim.status})에서는 이 작업을 할 수 없습니다.`);
+    }
+  }
+
+  // ---- 취소 (본인, REQUESTED) ----
+  function cancel(user, id) {
+    return transaction(db, () => {
+      const c = load(id);
+      if (c.user_id !== user.id) throw forbidden('본인의 신청만 취소할 수 있습니다.');
+      requireState(c, 'CANCEL');
+      history.change('CLAIM', c, 'CANCELED', user.id, 'CANCEL');
+      return detail(id);
+    });
+  }
+
+  return { load, detail, create, listMine, cancel };
 }
 
 module.exports = { createClaimService };
