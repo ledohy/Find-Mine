@@ -1,5 +1,5 @@
 const { transaction } = require('../db');
-const { notFound, forbidden, invalidState } = require('../errors');
+const { notFound, forbidden, invalidState, duplicate } = require('../errors');
 const { check, str, len, optLen } = require('../validate');
 const { CATEGORIES, isValidDate } = require('../rules');
 
@@ -49,6 +49,11 @@ function createItemService(db, { today, history }) {
   function deposit(user, body = {}) {
     const v = validate(body);
     return transaction(db, () => {
+      // 같은 물건을 두 번 등록하는 실수 방지: 같은 사무실·이름·습득일로 접수 대기 중인 내 맡기기가 있으면 거절
+      const dup = db
+        .prepare(`SELECT 1 FROM items WHERE finder_id = ? AND office_id = ? AND title = ? AND found_at = ? AND status = 'DEPOSIT_REQUESTED'`)
+        .get(user.id, v.office_id, v.title, v.found_at);
+      if (dup) throw duplicate('같은 물건의 맡기기가 이미 접수 대기 중입니다.');
       const id = insert(v, { status: 'DEPOSIT_REQUESTED', finderId: user.id, registeredBy: user.id });
       history.add('ITEM', id, { action: 'DEPOSIT', to: 'DEPOSIT_REQUESTED', actorId: user.id });
       return row(id);

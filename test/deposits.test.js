@@ -94,3 +94,13 @@ test('같은 맡기기를 두 번 접수하면 두 번째는 409이고 이력은
   assert.deepEqual([r1.status, r2.status].sort(), [200, 409]);
   assert.equal(c.count(`SELECT COUNT(*) n FROM history WHERE action = 'RECEIVE'`), 1);
 });
+
+test('같은 물건 맡기기를 연속 두 번 보내면 두 번째는 409이고 한 건만 남는다', async () => {
+  const c = await ctx();
+  const [r1, r2] = await Promise.all([
+    c.finder.post('/api/items/deposits').send(c.itemBody(c.eng)),
+    c.finder.post('/api/items/deposits').send(c.itemBody(c.eng)),
+  ]);
+  assert.deepEqual([r1.status, r2.status].sort(), [201, 409]);
+  assert.equal(c.count(`SELECT COUNT(*) n FROM items WHERE status = 'DEPOSIT_REQUESTED'`), 1);
+});
