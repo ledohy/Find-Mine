@@ -52,7 +52,29 @@ const MapKit = (() => {
       for (const [lat, lng] of points) b.extend(new kakao.maps.LatLng(lat, lng));
       map.setBounds(b, 60, 60, 60, 60);
     },
-    countPin() {},
+    // 숫자 마커(CustomOverlay). 누르면 그 위에 팝업을 띄우고, 지도에는 팝업이 하나만 열린다.
+    countPin(map, { lat, lng, n, title, popup }) {
+      const k = kakao.maps;
+      const pos = new k.LatLng(lat, lng);
+      const pin = document.createElement('button');
+      pin.type = 'button';
+      pin.className = 'pin kakao' + (n ? '' : ' zero');
+      pin.title = title;
+      pin.innerHTML = `<span>${Number(n)}</span>`;
+      new k.CustomOverlay({ map, position: pos, content: pin, yAnchor: 0.5, zIndex: 2 });
+      const close = document.createElement('button');
+      close.type = 'button'; close.className = 'kpop-close'; close.textContent = '×'; close.setAttribute('aria-label', '닫기');
+      const box = document.createElement('div');
+      box.className = 'kpop';
+      box.append(close, popup);
+      const overlay = new k.CustomOverlay({ position: pos, content: box, yAnchor: 1.25, zIndex: 3 });
+      close.addEventListener('click', () => overlay.setMap(null));
+      pin.addEventListener('click', () => {
+        if (map.__openPopup) map.__openPopup.setMap(null);
+        overlay.setMap(map);
+        map.__openPopup = overlay;
+      });
+    },
     label() {},
     dot() {},
     onPick() {},
