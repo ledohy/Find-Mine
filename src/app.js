@@ -39,7 +39,8 @@ function createApp({ db, jwtSecret, jwtExpiresIn, today = todayKST, log = false,
     res.set({
       'X-Content-Type-Options': 'nosniff',
       'X-Frame-Options': 'DENY',
-      'Referrer-Policy': 'same-origin',
+      // 카카오맵 SDK는 요청의 Referer(출처)로 등록 도메인을 확인하므로 다른 사이트에도 출처까지만은 보낸다.
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
     });
     next();
   });
