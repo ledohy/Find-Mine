@@ -17,7 +17,8 @@
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "express": "^5.3.0",
-    "jsonwebtoken": "^9.0.3"
+    "jsonwebtoken": "^9.0.3",
+    "leaflet": "^1.9.4"
   },
   "devDependencies": {
     "supertest": "^7.3.2"

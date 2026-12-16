@@ -142,6 +142,8 @@ function createApp({ db, jwtSecret, jwtExpiresIn, today = todayKST } = {}) {
 
   // ---- 화면(정적 파일) ----
   app.use(express.static(path.join(__dirname, '..', 'public')));
+  // 지도 라이브러리(Leaflet)는 npm 패키지에서 직접 제공해 외부 CDN에 의존하지 않는다.
+  app.use('/vendor/leaflet', express.static(path.join(__dirname, '..', 'node_modules', 'leaflet', 'dist')));
 
   // 오류 처리: AppError는 해당 상태 코드로, 그 밖의 오류는 500으로 응답한다.
   // eslint-disable-next-line no-unused-vars
