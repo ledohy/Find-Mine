@@ -497,7 +497,8 @@ async function viewOffice(query) {
     h('td', {}, h('a', { href: `#/items/${it.id}` }, it.title), h('div', { class: 'muted' }, `${it.category} · ${it.found_at} · ${it.found_place}`)),
     h('td', {}, it.finder_name ? `${it.finder_name} (${it.finder_student_no})` : '담당자 등록'),
     h('td', {}, it.secret_note || '-'),
-    h('td', {}, itemBadge(it.status)),
+    h('td', {}, itemBadge(it.status),
+      it.pending_claims ? h('div', {}, h('a', { href: `#/office/claims?status=REQUESTED&item_id=${it.id}`, class: 'hint' }, `확인 대기 신청 ${it.pending_claims}건 →`)) : null),
     h('td', {}, h('div', { class: 'actions' }, officeItemActions(it)))));
   return h('div', {}, h('h1', {}, '사무실 업무'), officeMenu('#/office'), tabs,
     table(['물품', '습득자', '비공개 특징', '상태', '처리'], rows, '해당 상태의 물품이 없습니다.'));
@@ -537,7 +538,10 @@ page(/^\/office$/, viewOffice);
 
 async function viewOfficeClaims(query) {
   const status = query.get('status') ?? 'REQUESTED';
-  const { claims } = await api('GET', `/api/claims${status ? `?status=${status}` : ''}`);
+  const qs = new URLSearchParams();
+  if (status) qs.set('status', status);
+  if (query.get('item_id')) qs.set('item_id', query.get('item_id'));
+  const { claims } = await api('GET', `/api/claims?${qs}`);
   const post = async (c, act, body, msg) => { const r = await api('POST', `/api/claims/${c.id}/${act}`, body); flash(msg(r)); route(); };
   const tabs = h('div', { class: 'tabs sub' }, [['REQUESTED', '확인 대기'], ['APPROVED', '수령 대기'], ['', '전체']]
     .map(([s, t]) => h('a', { href: `#/office/claims?status=${s}`, class: s === status ? 'active' : null }, t)));

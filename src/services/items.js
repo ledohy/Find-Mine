@@ -144,7 +144,8 @@ function createItemService(db, { today, history }) {
     const where = cond.length ? 'WHERE ' + cond.join(' AND ') : '';
     return db
       .prepare(
-        `SELECT i.*, o.name AS office_name, f.name AS finder_name, f.student_no AS finder_student_no
+        `SELECT i.*, o.name AS office_name, f.name AS finder_name, f.student_no AS finder_student_no,
+                (SELECT COUNT(*) FROM claims c WHERE c.item_id = i.id AND c.status = 'REQUESTED') AS pending_claims
          FROM items i JOIN offices o ON o.id = i.office_id LEFT JOIN users f ON f.id = i.finder_id
          ${where} ORDER BY i.id DESC`
       )
