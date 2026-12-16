@@ -9,7 +9,19 @@ function openDb(file) {
   const db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
   db.exec(SCHEMA);
+  migrate(db);
   return db;
+}
+
+// 이미 만들어진 DB에 나중에 추가된 컬럼을 붙인다(CREATE TABLE IF NOT EXISTS는 컬럼을 추가하지 않으므로).
+const MIGRATIONS = [
+  ['claims', 'lost_report_id', 'INTEGER REFERENCES lost_reports(id)'],
+];
+function migrate(db) {
+  for (const [table, column, type] of MIGRATIONS) {
+    const cols = db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
+    if (!cols.includes(column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+  }
 }
 
 /**
