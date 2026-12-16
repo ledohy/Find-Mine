@@ -4,6 +4,7 @@
 erDiagram
   offices ||--o{ users : "담당자 소속(STAFF)"
   offices ||--o{ items : "보관"
+  offices |o--o{ departments : "담당 학과"
   users ||--o{ items : "습득자(finder_id)·등록자"
   users ||--o{ claims : "신청자"
   items ||--o{ claims : "소유 신청"
@@ -11,6 +12,13 @@ erDiagram
   lost_reports |o--o{ claims : "연결(선택)"
   users ||--o{ history : "처리자"
 
+  departments {
+    INTEGER id PK
+    TEXT name
+    TEXT college
+    TEXT campus "전주|익산"
+    INTEGER office_id FK "NULL=본부 소속"
+  }
   offices {
     int id PK
     text name UK
