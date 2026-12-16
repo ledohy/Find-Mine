@@ -11,12 +11,71 @@ erDiagram
   lost_reports |o--o{ claims : "연결(선택)"
   users ||--o{ history : "처리자"
 
-  offices { int id PK; text name UK; text building; text room; real lat; real lng; text phone; text hours; int is_active }
-  users { int id PK; text student_no UK; text email UK; text password_hash; text name; text role "USER|STAFF|ADMIN"; int office_id FK }
-  items { int id PK; text title; text category; text found_place; text found_at; int office_id FK; text public_desc; text secret_note; text status; int finder_id FK; int registered_by FK }
-  claims { int id PK; int item_id FK; int user_id FK; text proof_text; text contact; text status; text reject_reason; int decided_by FK; int lost_report_id FK }
-  lost_reports { int id PK; int user_id FK; text title; text category; text lost_at; text lost_place; text description; text status "OPEN|RESOLVED|CLOSED" }
-  history { int id PK; text entity_type "ITEM|CLAIM|REPORT"; int entity_id; text action; text from_status; text to_status; int actor_id FK; text reason; int cause_id FK }
+  offices {
+    int id PK
+    text name UK
+    text building
+    text room
+    real lat
+    real lng
+    text phone
+    text hours
+    int is_active
+  }
+  users {
+    int id PK
+    text student_no UK
+    text email UK
+    text password_hash
+    text name
+    text role "USER|STAFF|ADMIN"
+    int office_id FK
+  }
+  items {
+    int id PK
+    text title
+    text category
+    text found_place
+    text found_at
+    int office_id FK
+    text public_desc
+    text secret_note
+    text status
+    int finder_id FK
+    int registered_by FK
+  }
+  claims {
+    int id PK
+    int item_id FK
+    int user_id FK
+    text proof_text
+    text contact
+    text status
+    text reject_reason
+    int decided_by FK
+    int lost_report_id FK
+  }
+  lost_reports {
+    int id PK
+    int user_id FK
+    text title
+    text category
+    text lost_at
+    text lost_place
+    text description
+    text status "OPEN|RESOLVED|CLOSED"
+  }
+  history {
+    int id PK
+    text entity_type "ITEM|CLAIM|REPORT"
+    int entity_id
+    text action
+    text from_status
+    text to_status
+    int actor_id FK
+    text reason
+    int cause_id FK
+  }
 ```
 
 ## 제약과 인덱스
