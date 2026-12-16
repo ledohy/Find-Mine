@@ -171,6 +171,7 @@ function officeMap(offices, { category } = {}) {
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19, attribution: '&copy; OpenStreetMap contributors',
     }).addTo(map);
+    if (offices.length) map.fitBounds(offices.map((o) => [o.lat, o.lng]), { padding: [40, 40], maxZoom: 17 });
     for (const o of offices) {
       const n = category ? (o.categories[category] || 0) : o.stored_count;
       const icon = L.divIcon({ className: 'pin' + (n ? '' : ' zero'), html: `<span>${n}</span>`, iconSize: [34, 34] });
