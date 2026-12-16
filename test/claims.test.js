@@ -184,3 +184,13 @@ test('물품을 폐기하면 대기 중인 소유 신청이 함께 거절된다'
   assert.equal(res.body.item.rejected_claims, 2);
   assert.deepEqual([a, b].map(c.claimStatus), ['REJECTED', 'REJECTED']);
 });
+
+test('상세 조회 시 내 신청 상태를 알려 주고, 반환 예정이 된 뒤에도 신청자는 상세를 볼 수 있다', async () => {
+  const c = await ctx();
+  const id = (await c.apply(c.kim)).body.claim.id;
+  assert.equal((await c.kim.get(`/api/items/${c.itemId}`)).body.item.my_claim.status, 'REQUESTED');
+  await c.engStaff.post(`/api/claims/${id}/approve`).send({}).expect(200);
+  const res = await c.kim.get(`/api/items/${c.itemId}`).expect(200);
+  assert.equal(res.body.item.my_claim.status, 'APPROVED');
+  await c.lee.get(`/api/items/${c.itemId}`).expect(404);
+});

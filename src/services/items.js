@@ -190,9 +190,13 @@ function createItemService(db, { today, history }) {
       )
       .get(id);
     if (!it) throw notFound('물품');
-    const visible = it.status === 'STORED' || canManage(user, it.office_id) || it.finder_id === user.id;
+    const myClaim = db
+      .prepare(`SELECT id, status FROM claims WHERE item_id = ? AND user_id = ? ORDER BY id DESC LIMIT 1`)
+      .get(id, user.id);
+    const visible = it.status === 'STORED' || canManage(user, it.office_id) || it.finder_id === user.id || Boolean(myClaim);
     if (!visible) throw notFound('물품');
-    return forViewer(it, user);
+    // 내가 이 물품에 신청한 적이 있으면 함께 알려 준다(상세 화면에서 중복 신청 대신 내 신청으로 안내).
+    return { ...forViewer(it, user), my_claim: myClaim ? { ...myClaim } : null, is_finder: it.finder_id === user.id };
   }
 
   // 담당자 수정: 보관 중이거나 접수 대기 중일 때만. 사무실 이동은 관리자만.
