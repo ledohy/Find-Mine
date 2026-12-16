@@ -87,7 +87,19 @@ function createItemService(db, { today, history }) {
     });
   }
 
-  return { load, deposit, canManage, register, receive };
+  // 담당자 접수 거절: 물건이 오지 않았거나 보관할 수 없는 경우, 사유 필수
+  function rejectDeposit(user, id, reason) {
+    return transaction(db, () => {
+      const it = load(id);
+      requireManager(user, it);
+      check([['reason', len(reason, 2, 200), '거절 사유를 2~200자로 입력하세요.']]);
+      if (it.status !== 'DEPOSIT_REQUESTED') throw invalidState('접수 대기 중인 물품만 거절할 수 있습니다.');
+      history.change('ITEM', it, 'DEPOSIT_REJECTED', user.id, 'REJECT_DEPOSIT', { reason: str(reason) });
+      return row(id);
+    });
+  }
+
+  return { load, deposit, canManage, register, receive, rejectDeposit };
 }
 
 module.exports = { createItemService };
