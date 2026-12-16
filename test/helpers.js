@@ -1,6 +1,7 @@
 const request = require('supertest');
 const { openDb } = require('../src/db');
 const { createApp } = require('../src/app');
+const bcrypt = require('bcryptjs');
 
 const TEST_SECRET = 'test-secret-for-automated-tests-only-0123456789';
 
@@ -28,8 +29,28 @@ function setup() {
     return login(student_no, 'password123');
   }
 
+  // 역할이 있는 계정을 DB에 직접 만든다(관리자·담당자는 가입으로 만들 수 없으므로).
+  const hash = bcrypt.hashSync('staff-pass-1', 4);
+  function makeUser(role, officeId = null) {
+    seq += 1;
+    const student_no = String(201900000 + seq);
+    db.prepare('INSERT INTO users (student_no, email, password_hash, name, role, office_id) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(student_no, `${role.toLowerCase()}${seq}@jbnu.ac.kr`, hash, `${role}${seq}`, role, officeId);
+    return login(student_no, 'staff-pass-1');
+  }
+  const admin = () => makeUser('ADMIN');
+  const staff = (officeId) => makeUser('STAFF', officeId);
+
+  // 사무실을 DB에 직접 만든다.
+  function office(name = '공과대학 학부사무실') {
+    return Number(
+      db.prepare('INSERT INTO offices (name, building, room, lat, lng) VALUES (?, ?, ?, ?, ?)')
+        .run(name, '공과대학 1호관', '101호', 35.8468, 127.1325).lastInsertRowid
+    );
+  }
+
   const count = (sql, ...p) => db.prepare(sql).get(...p).n;
-  return { db, app, login, student, count };
+  return { db, app, login, student, admin, staff, office, count };
 }
 
 module.exports = { setup, request, TEST_SECRET };

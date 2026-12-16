@@ -1,0 +1,55 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { setup, request } = require('./helpers');
+
+const body = { name: '인문대학 학부사무실', building: '인문대학 1호관', room: '105호', lat: 35.8452, lng: 127.1297 };
+
+test('관리자는 사무실을 등록·수정할 수 있고 로그인한 누구나 목록을 본다', async () => {
+  const t = setup();
+  const a = await t.admin();
+  const res = await a.post('/api/offices').send(body).expect(201);
+  await a.patch(`/api/offices/${res.body.office.id}`).send({ phone: '063-270-0000' }).expect(200);
+  const s = await t.student();
+  const list = await s.get('/api/offices').expect(200);
+  assert.equal(list.body.offices[0].phone, '063-270-0000');
+  await request(t.app).get('/api/offices').expect(401);
+});
+
+test('학생과 담당자는 사무실을 등록·수정할 수 없다', async () => {
+  const t = setup();
+  const o = t.office();
+  const s = await t.student();
+  const st = await t.staff(o);
+  await s.post('/api/offices').send(body).expect(403);
+  await st.patch(`/api/offices/${o}`).send({ name: '바뀜' }).expect(403);
+  assert.equal(t.count('SELECT COUNT(*) n FROM offices'), 1);
+});
+
+test('캠퍼스 범위를 벗어난 좌표나 중복 이름은 거절된다', async () => {
+  const t = setup();
+  const a = await t.admin();
+  const bad = await a.post('/api/offices').send({ ...body, lat: 37.5, lng: 127.0 }).expect(400);
+  assert.ok(bad.body.error.fields.lat);
+  await a.post('/api/offices').send(body).expect(201);
+  await a.post('/api/offices').send(body).expect(409);
+});
+
+test('관리자는 학생을 특정 사무실 담당자로 지정할 수 있고, 소속 없는 담당자는 만들 수 없다', async () => {
+  const t = setup();
+  const o = t.office();
+  const a = await t.admin();
+  const s = await t.student();
+  await a.patch(`/api/admin/users/${s.user.id}/role`).send({ role: 'STAFF' }).expect(400);
+  const res = await a.patch(`/api/admin/users/${s.user.id}/role`).send({ role: 'STAFF', office_id: o }).expect(200);
+  assert.equal(res.body.user.office_id, o);
+  const me = await s.get('/api/auth/me').expect(200);
+  assert.equal(me.body.user.role, 'STAFF'); // 토큰을 새로 받지 않아도 DB 기준으로 반영
+});
+
+test('관리자는 자기 자신의 관리자 권한을 해제할 수 없고, 학생은 역할을 바꿀 수 없다', async () => {
+  const t = setup();
+  const a = await t.admin();
+  await a.patch(`/api/admin/users/${a.user.id}/role`).send({ role: 'USER' }).expect(409);
+  const s = await t.student();
+  await s.patch(`/api/admin/users/${s.user.id}/role`).send({ role: 'ADMIN' }).expect(403);
+});
