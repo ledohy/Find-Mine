@@ -72,7 +72,26 @@ function createReportService(db, { today, history }) {
     });
   }
 
-  return { create, listMine, get, update, close };
+  // 비슷한 습득물 추천: 같은 분류, 분실일 이후(~30일) 습득, 보관 중. 장소·이름 단어가 겹치면 위로.
+  function matches(user, id) {
+    const r = load(user, id);
+    const until = new Date(Date.parse(r.lost_at + 'T00:00:00Z') + 30 * 86400000).toISOString().slice(0, 10);
+    const rows = db
+      .prepare(
+        `SELECT i.id, i.title, i.category, i.found_place, i.found_at, i.public_desc, i.office_id,
+                o.name AS office_name, o.building AS office_building
+         FROM items i JOIN offices o ON o.id = i.office_id
+         WHERE i.status = 'STORED' AND i.category = ? AND i.found_at >= ? AND i.found_at <= ?`
+      )
+      .all(r.category, r.lost_at, until);
+    const words = `${r.title} ${r.lost_place}`.split(/\s+/).filter((w) => w.length >= 2);
+    const score = (it) => words.filter((w) => `${it.title} ${it.found_place} ${it.public_desc}`.includes(w)).length;
+    return rows
+      .map((it) => ({ ...it, score: score(it) }))
+      .sort((a, b) => b.score - a.score || (a.found_at < b.found_at ? 1 : -1));
+  }
+
+  return { create, listMine, get, update, close, matches };
 }
 
 module.exports = { createReportService };

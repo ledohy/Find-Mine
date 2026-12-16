@@ -135,6 +135,8 @@ function createApp({ db, jwtSecret, jwtExpiresIn, today = todayKST } = {}) {
   app.patch('/api/reports/:id', role('USER'), (req, res) => res.json({ report: reports.update(req.user, id(req), body(req)) }));
   app.post('/api/reports/:id/close', role('USER'), (req, res) => res.json({ report: reports.close(req.user, id(req)) }));
 
+  app.get('/api/reports/:id/matches', login, (req, res) => res.json({ items: reports.matches(req.user, id(req)) }));
+
   app.use('/api', (_req, _res, next) => next(new AppError(404, 'NOT_FOUND', '없는 API입니다.')));
 
   // 오류 처리: AppError는 해당 상태 코드로, 그 밖의 오류는 500으로 응답한다.
