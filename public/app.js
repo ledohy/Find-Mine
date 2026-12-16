@@ -54,6 +54,36 @@ const field = (label, input) => h('label', {}, label, input);
 const isRole = (...roles) => state.user && roles.includes(state.user.role);
 const home = () => (isRole('STAFF', 'ADMIN') ? '#/office' : '#/items');
 
+// 누르는 동안 버튼을 비활성화해 같은 요청이 두 번 가지 않게 한다(서버도 중복을 막는다).
+function action(label, fn, cls) {
+  const b = h('button', { class: cls, type: 'button' }, label);
+  b.addEventListener('click', async () => {
+    b.disabled = true;
+    try { await fn(); } catch (e) { flash(e.message, true); } finally { b.disabled = false; }
+  });
+  return b;
+}
+
+function logout() {
+  localStorage.removeItem(TOKEN_KEY);
+  state.user = null;
+  location.hash = '#/login';
+}
+
+// 역할별 메뉴
+function renderHeader() {
+  const links = !state.user ? [] : isRole('STAFF', 'ADMIN')
+    ? [['#/office', '사무실 업무'], ['#/items', '습득물 보기'], ...(isRole('ADMIN') ? [['#/admin', '관리']] : [])]
+    : [['#/items', '습득물 찾기'], ['#/deposit', '주운 물건 맡기기'], ['#/reports', '분실 신고'], ['#/my', '내 신청']];
+  document.getElementById('nav').replaceChildren(...links.map(([href, t]) =>
+    h('a', { href, class: location.hash.startsWith(href) ? 'active' : null }, t)));
+  const roleName = { USER: '학생', STAFF: '사무실 담당자', ADMIN: '관리자' };
+  document.getElementById('who').replaceChildren(...(state.user ? [
+    h('span', {}, `${state.user.name} (${roleName[state.user.role]})`),
+    action('로그아웃', async () => logout(), 'secondary'),
+  ] : []));
+}
+
 // ---------- 로그인·회원가입 ----------
 function viewLogin() {
   const form = onSubmit(h('form', { class: 'stack' },
@@ -96,6 +126,10 @@ const page = (pattern, view) => routes.push([pattern, view]);
 async function route() {
   const [path, qs] = (location.hash.slice(1) || '/').split('?');
   const query = new URLSearchParams(qs || '');
+  renderHeader();
+  const open = ['/login', '/signup'].includes(path);
+  if (!state.user && !open) { location.hash = '#/login'; return; }
+  if (state.user && (open || path === '/')) { location.hash = home(); return; }
   for (const [pattern, view] of routes) {
     const m = path.match(pattern);
     if (!m) continue;
