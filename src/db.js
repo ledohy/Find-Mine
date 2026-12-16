@@ -12,4 +12,21 @@ function openDb(file) {
   return db;
 }
 
-module.exports = { openDb };
+/**
+ * 쓰기 트랜잭션 헬퍼.
+ * 검사용 SELECT보다 먼저 BEGIN IMMEDIATE로 쓰기 잠금을 잡아 동시에 들어온 요청을 직렬화한다.
+ * fn이 정상 반환하면 COMMIT, 예외가 나면 ROLLBACK 후 다시 던진다.
+ */
+function transaction(db, fn) {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const result = fn();
+    db.exec('COMMIT');
+    return result;
+  } catch (err) {
+    if (db.isTransaction) db.exec('ROLLBACK');
+    throw err;
+  }
+}
+
+module.exports = { openDb, transaction };
