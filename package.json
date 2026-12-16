@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning src/server.js",
     "test": "node --disable-warning=ExperimentalWarning --test \"test/**/*.test.js\"",
-    "db:init": "node --disable-warning=ExperimentalWarning scripts/init-db.js"
+    "db:init": "node --disable-warning=ExperimentalWarning scripts/init-db.js",
+    "db:seed": "npm run db:init && node --disable-warning=ExperimentalWarning scripts/seed.js"
   },
   "engines": {
     "node": ">=22.13"
