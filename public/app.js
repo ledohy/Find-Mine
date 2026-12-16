@@ -81,8 +81,11 @@ function renderHeader() {
   const links = !state.user ? [] : isRole('STAFF', 'ADMIN')
     ? [['#/office', '사무실 업무'], ['#/items', '습득물 보기'], ...(isRole('ADMIN') ? [['#/admin', '관리']] : [])]
     : [['#/items', '습득물 찾기'], ['#/deposit', '주운 물건 맡기기'], ['#/reports', '분실 신고'], ['#/my', '내 신청'], ['#/my-deposits', '내가 맡긴 물건'], ['#/offices', '사무실 안내']];
+  // '#/my'가 '#/my-deposits'까지 켜지지 않도록 경로 단위로 비교한다.
+  const cur = location.hash.split('?')[0];
+  const isActive = (href) => cur === href || cur.startsWith(href + '/');
   document.getElementById('nav').replaceChildren(...links.map(([href, t]) =>
-    h('a', { href, class: location.hash.startsWith(href) ? 'active' : null }, t)));
+    h('a', { href, class: isActive(href) ? 'active' : null }, t)));
   const roleName = { USER: '학생', STAFF: '사무실 담당자', ADMIN: '관리자' };
   document.getElementById('who').replaceChildren(...(state.user ? [
     h('a', { href: '#/me', class: 'me' }, `${state.user.name} (${roleName[state.user.role]})`),
