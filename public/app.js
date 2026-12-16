@@ -391,7 +391,7 @@ async function viewMyDeposits() {
     h('td', {}, h('a', { href: `#/items/${it.id}` }, it.title)),
     h('td', {}, it.office_name),
     h('td', {}, it.found_at),
-    h('td', {}, itemBadge(it.status)),
+    h('td', {}, itemBadge(it.status), it.reject_reason ? h('div', { class: 'muted' }, `사유: ${it.reject_reason}`) : null),
     h('td', {}, it.status === 'DEPOSIT_REQUESTED' ? action('취소', async () => {
       if (!window.confirm('맡기기를 취소할까요?')) return;
       await api('POST', `/api/items/${it.id}/cancel-deposit`, {}); flash('취소했습니다.'); route();

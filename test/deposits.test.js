@@ -59,6 +59,8 @@ test('접수 거절은 사유가 필요하고, 거절된 맡기기는 다시 접
   await c.engStaff.post(`/api/items/${itemId}/reject-deposit`).send({ reason: '3일 동안 물건이 오지 않음' }).expect(200);
   await c.engStaff.post(`/api/items/${itemId}/receive`).send({}).expect(409);
   assert.equal(c.itemStatus(itemId), 'DEPOSIT_REJECTED');
+  const mine = await c.finder.get('/api/items/deposits/me').expect(200);
+  assert.equal(mine.body.items[0].reject_reason, '3일 동안 물건이 오지 않음');
 });
 
 test('습득자 본인만, 접수 전에만 맡기기를 취소할 수 있다', async () => {

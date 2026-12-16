@@ -114,7 +114,9 @@ function createItemService(db, { today, history }) {
   function myDeposits(user) {
     return db
       .prepare(
-        `SELECT i.id, i.title, i.category, i.found_place, i.found_at, i.status, i.created_at, o.name AS office_name
+        `SELECT i.id, i.title, i.category, i.found_place, i.found_at, i.status, i.created_at, o.name AS office_name,
+                (SELECT h.reason FROM history h WHERE h.entity_type = 'ITEM' AND h.entity_id = i.id AND h.action = 'REJECT_DEPOSIT'
+                 ORDER BY h.id DESC LIMIT 1) AS reject_reason
          FROM items i JOIN offices o ON o.id = i.office_id WHERE i.finder_id = ? ORDER BY i.id DESC`
       )
       .all(user.id);
