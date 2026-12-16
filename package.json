@@ -5,8 +5,10 @@
   "description": "전북대학교 분실물 찾기 서비스 (웹서비스설계 텀 프로젝트)",
   "main": "src/server.js",
   "scripts": {
+    "prestart": "node scripts/check-deps.js",
     "start": "node --disable-warning=ExperimentalWarning src/server.js",
     "test": "node --disable-warning=ExperimentalWarning --test \"test/**/*.test.js\"",
+    "predb:init": "node scripts/check-deps.js",
     "db:init": "node --disable-warning=ExperimentalWarning scripts/init-db.js",
     "db:seed": "npm run db:init && node --disable-warning=ExperimentalWarning scripts/seed.js",
     "check": "node --check public/app.js && node --check src/server.js"
