@@ -9,7 +9,8 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
   process.exit(1);
 }
 const db = openDb(process.env.DB_PATH || './data/app.db');
-const app = createApp({ db, jwtSecret: process.env.JWT_SECRET, jwtExpiresIn: process.env.JWT_EXPIRES_IN || '8h', log: process.env.LOG_REQUESTS !== 'false' });
+const app = createApp({ db, jwtSecret: process.env.JWT_SECRET, jwtExpiresIn: process.env.JWT_EXPIRES_IN || '8h', log: process.env.LOG_REQUESTS !== 'false',
+  kakaoJsKey: (process.env.KAKAO_JS_KEY || '').trim() });
 
 // 0.0.0.0은 "모든 주소에서 받기"라는 뜻이라 브라우저 주소로는 열 수 없다. 접속 주소는 localhost로 안내한다.
 app.listen(port, host, () => {

@@ -11,7 +11,7 @@ const { createItemService } = require('./services/items');
 const { createClaimService } = require('./services/claims');
 const { createReportService } = require('./services/reports');
 
-function createApp({ db, jwtSecret, jwtExpiresIn, today = todayKST, log = false } = {}) {
+function createApp({ db, jwtSecret, jwtExpiresIn, today = todayKST, log = false, kakaoJsKey = '' } = {}) {
   if (!jwtSecret) throw new Error('jwtSecret이 필요합니다(JWT_SECRET 환경변수).');
   const auth = createAuthService(db, { jwtSecret, expiresIn: jwtExpiresIn, today });
   const offices = createOfficeService(db);
@@ -81,6 +81,8 @@ function createApp({ db, jwtSecret, jwtExpiresIn, today = todayKST, log = false 
     auth.changePassword(req.user.id, body(req));
     res.json({ ok: true });
   });
+  // 화면 설정: 카카오맵 JavaScript 키(브라우저에서 쓰는 공개용 키, 등록 도메인에서만 동작). 없으면 화면이 OpenStreetMap을 쓴다.
+  app.get('/api/config', (_req, res) => res.json({ map: kakaoJsKey ? { provider: 'kakao', kakaoJsKey } : { provider: 'osm' } }));
   app.get('/api/auth/me', (req, res) => res.json({ user: req.user, today: today(), categories: CATEGORIES }));
   app.post('/api/auth/login', (req, res) => {
     const key = String(body(req).id || '').trim().toLowerCase();

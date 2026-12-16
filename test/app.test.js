@@ -38,3 +38,13 @@ test('20KB를 넘는 요청 본문은 413과 안내 메시지를 돌려준다', 
     .send(JSON.stringify({ name: 'x'.repeat(30000) })).expect(413);
   assert.equal(res.body.error.code, 'TOO_LARGE');
 });
+
+test('화면 설정: 카카오 키가 있으면 kakao, 없으면 osm 지도를 알려 준다', async () => {
+  const { openDb } = require('../src/db');
+  const { createApp } = require('../src/app');
+  const osm = await request(setup().app).get('/api/config').expect(200);
+  assert.deepEqual(osm.body.map, { provider: 'osm' });
+  const app = createApp({ db: openDb(':memory:'), jwtSecret: 'x'.repeat(40), kakaoJsKey: 'abc123' });
+  const kakao = await request(app).get('/api/config').expect(200);
+  assert.deepEqual(kakao.body.map, { provider: 'kakao', kakaoJsKey: 'abc123' });
+});
