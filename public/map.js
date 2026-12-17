@@ -43,6 +43,7 @@ const MapKit = (() => {
       const k = kakao.maps;
       const map = new k.Map(box, { center: new k.LatLng(center[0], center[1]), level: level(spot) });
       map.__box = box;
+
       map.addControl(new k.ZoomControl(), k.ControlPosition.RIGHT);
       if (!scroll) map.setZoomable(false);
       return map;
@@ -152,6 +153,13 @@ const MapKit = (() => {
     draw(box, opts, fn) {
       setTimeout(async () => {
         await ready;
+        // 화면 코드가 지도를 만든 뒤에도 다른 API를 기다리느라 아직 화면에 붙이지 않았을 수 있다.
+        // 크기가 0인 상자에 지도를 만들면 타일·로고가 상자 밖에 그려지므로, 붙고 크기가 생길 때까지 기다린다(최대 5초).
+        const t0 = Date.now();
+        while (!(box.isConnected && box.clientWidth > 0 && box.clientHeight > 0)) {
+          if (Date.now() - t0 > 5000) return;
+          await new Promise((r) => requestAnimationFrame(r));
+        }
         if (!impl) { box.replaceChildren(Object.assign(document.createElement('div'), { className: 'empty', textContent: '지도를 불러오지 못했습니다.' })); return; }
         const map = impl.create(box, opts);
         fn({
