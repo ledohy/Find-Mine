@@ -42,6 +42,7 @@ const MapKit = (() => {
     create(box, { center, spot = false, scroll = true }) {
       const k = kakao.maps;
       const map = new k.Map(box, { center: new k.LatLng(center[0], center[1]), level: level(spot) });
+      map.__box = box;
       map.addControl(new k.ZoomControl(), k.ControlPosition.RIGHT);
       if (!scroll) map.setZoomable(false);
       return map;
@@ -73,6 +74,19 @@ const MapKit = (() => {
         if (map.__openPopup) map.__openPopup.setMap(null);
         overlay.setMap(map);
         map.__openPopup = overlay;
+        // 팝업이 지도 테두리 밖으로 나가 잘리면 그만큼 지도를 옮겨 팝업 전체가 보이게 한다.
+        requestAnimationFrame(() => {
+          const m = map.__box.getBoundingClientRect();
+          const p = box.getBoundingClientRect();
+          const gap = 12;
+          let dx = 0;
+          let dy = 0;
+          if (p.top < m.top + gap) dy = p.top - (m.top + gap);
+          else if (p.bottom > m.bottom - gap) dy = p.bottom - (m.bottom - gap);
+          if (p.left < m.left + gap) dx = p.left - (m.left + gap);
+          else if (p.right > m.right - gap) dx = p.right - (m.right - gap);
+          if (dx || dy) map.panBy(dx, dy);
+        });
       });
     },
     // 기본 마커 + 위에 이름표(상세 화면의 보관 위치)
