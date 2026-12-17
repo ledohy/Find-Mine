@@ -96,7 +96,7 @@ npm install
 # 3. 환경변수 파일 만들기 → .env를 열어 JWT_SECRET, ADMIN_PASSWORD, SEED_PASSWORD 값을 바꾸기
 cp .env.example .env
 
-# 4. DB 만들기 + 시연 데이터 (관리자, 사무실 8곳, 시연 계정, 습득물 12개)
+# 4. DB 만들기 + 시연 데이터 (관리자, 사무실 18곳·학과 111개, 시연 계정, 습득물 12개)
 npm run db:seed
 
 # 5. 서버 실행
